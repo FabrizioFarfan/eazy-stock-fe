@@ -18,6 +18,10 @@ import { useDebounce } from '../hooks/useDebounce'
 import { productsApi } from '../services/endpoints/products'
 import ScannerInput from '../components/ScannerInput'
 import SaleDetailModal from '../components/reports/SaleDetailModal'
+import MarkSummaryCard from '../components/reports/MarkSummaryCard'
+import { useParameters } from '../hooks/useParameters'
+import { adminBizParam } from '../utils/adminBiz'
+import { perSaleParams } from '../utils/saleMarks'
 import CustomerSelectModal from '../components/customers/CustomerSelectModal'
 import HelpDrawer from '../components/common/HelpDrawer'
 import { useDailySummary } from '../hooks/useReports'
@@ -255,6 +259,11 @@ export default function SalesPage() {
   // ── Customer filter (tarea 250: ventas por cliente) ───────────────────────
   const [customerFilter, setCustomerFilter] = useState(null)   // {id, name} | null
   const [pickingCustomer, setPickingCustomer] = useState(false)
+  // Comisión socio (William, 30-nov-2026): solo las ventas con alguna línea marcada con ese Sí/No «de cada venta».
+  const { data: allParams } = useParameters(adminBizParam(user))
+  const markParams = perSaleParams(allParams)
+  const [markId, setMarkId] = useState('')
+  const markParam = markParams.find((p) => p.id === markId) ?? null
   const { data: suppliersData } = useSuppliers({ size: 200 })
   const suppliers = suppliersData?.content ?? []
 
@@ -315,7 +324,7 @@ export default function SalesPage() {
   }
 
   const hasFilters = from || to || selectedProducts.length > 0 || supplierId ||
-    employeeId || debTotalMin !== '' || debTotalMax !== '' || effectivePayFilter !== '' || customerFilter
+    employeeId || debTotalMin !== '' || debTotalMax !== '' || effectivePayFilter !== '' || customerFilter || markParam
 
   const params = {
     page,
@@ -331,6 +340,7 @@ export default function SalesPage() {
     ...(payFilter === 'FIADO' && { paymentMethod: 'FIADO' }),
     ...(payFilter && payFilter !== 'FIADO' && { paymentMethodId: payFilter }),
     ...(customerFilter && { customerId: customerFilter.id }),
+    ...(markParam && { markId: markParam.id }),
     ...(user?.role === 'SUPER_ADMIN' && user?.businessId && { businessId: user.businessId }),
   }
 
@@ -363,7 +373,7 @@ export default function SalesPage() {
   const clearAll = () => {
     setFrom(''); setTo(''); setSelectedProducts([]); setSupplierId('')
     setEmployeeId(''); setTotalMin(''); setTotalMax('')
-    setPayFilter(''); setCustomerFilter(null); setPage(0)
+    setPayFilter(''); setCustomerFilter(null); setMarkId(''); setPage(0)
   }
 
   return (
@@ -397,6 +407,10 @@ export default function SalesPage() {
             <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
               <p className="font-semibold text-gray-800">{t('🛒 Botones de arriba')}</p>
               <p className="mt-1"><strong>{t('"Nueva venta"')}</strong> {t('abre el punto de venta.')} <strong>{t('"Cotización"')}</strong> {t('crea un presupuesto para un cliente sin descontar stock.')}</p>
+            </div>
+            <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
+              <p className="font-semibold text-gray-800">{t('🤝 Comisiones: ventas marcadas')}</p>
+              <p className="mt-1">{t('Si en Parámetros tienes un Sí/No con «Se marca en cada venta» (por ejemplo «Comisión socio»), al vender cada línea lleva su interruptor. Aquí tocas «Solo … : Sí», eliges las fechas del mes y ves cuánto se cobró por esas líneas y por producto. ¿Te equivocaste? Abre la venta y toca la marca de la línea para cambiarla.')}</p>
             </div>
             <p className="text-xs text-gray-400">{t('Tip: usa el buscador o el escáner para encontrar una venta por producto.')}</p>
           </HelpDrawer>
@@ -443,6 +457,23 @@ export default function SalesPage() {
             )
           })}
         </div>
+
+        {markParams.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4" data-testid="sales-mark-filter">
+            <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">{t('Marcadas en la venta')}</span>
+            {markParams.map((p) => {
+              const on = markId === p.id
+              return (
+                <button key={p.id} type="button" aria-pressed={on} onClick={() => { setMarkId(on ? '' : p.id); setPage(0) }}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-all active:scale-[0.98] ${
+                    on ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm shadow-emerald-600/30' : 'border-gray-200 bg-white text-gray-700 hover:border-emerald-200 hover:bg-gray-50'}`}>
+                  <HandCoins size={15} className={on ? 'text-white' : 'text-emerald-600'} />
+                  {t('Solo «{name}: Sí»', { name: p.name })}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         <div className="border-t border-gray-100 pt-4">
           <DateRangeQuick
@@ -571,6 +602,12 @@ export default function SalesPage() {
           </div>
         )}
       </div>
+
+      {markParam && (
+        <MarkSummaryCard parameter={markParam} from={from} to={to} employeeId={employeeId}
+          businessId={user?.role === 'SUPER_ADMIN' ? user?.businessId : undefined}
+          otherFilters={!!(selectedProducts.length || supplierId || debTotalMin !== '' || debTotalMax !== '' || payFilter || customerFilter)} />
+      )}
 
       {/* Historial: tabla en PC, tarjetas en el celular */}
       <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">

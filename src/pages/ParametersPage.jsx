@@ -38,7 +38,7 @@ function ParameterCard({ parameter, onEdit, onDelete, onPin, onMove, first, last
     <EntityCard
       avatar={<div className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl text-2xl ${TYPE_TONE[parameter.type] ?? 'bg-gray-50'}`}>{meta.emoji}</div>}
       title={parameter.name}
-      subtitle={<span className="flex items-center gap-1.5"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${TYPE_TONE[parameter.type]}`}>{t(meta.label)}</span>{parameter.builtIn && <span className="text-[10px] text-gray-400">· {t('de fábrica')}</span>}</span>}
+      subtitle={<span className="flex items-center gap-1.5"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${TYPE_TONE[parameter.type]}`}>{t(meta.label)}</span>{parameter.perSale && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white" title={t('Se marca en cada venta')}>🧾 {t('En cada venta')}</span>}{parameter.builtIn && <span className="text-[10px] text-gray-400">· {t('de fábrica')}</span>}</span>}
       onOpen={() => onEdit(parameter)} onEdit={() => onEdit(parameter)} onDelete={() => onDelete(parameter)}
     >
       <p className="truncate text-xs text-gray-500" title={detail}>{detail}</p>
@@ -122,6 +122,10 @@ export default function ParametersPage() {
             <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
               <p className="font-semibold text-gray-800">📌 {t('Tú decides cuáles se ven')}</p>
               <p className="mt-1">{t('En la ficha del producto solo salen los FIJADOS y los que ya tienen valor; los demás se añaden con «Añadir parámetro». Fija los que uses siempre y ordénalos con las flechas.')}</p>
+            </div>
+            <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
+              <p className="font-semibold text-gray-800">🧾 {t('Sí / No que se marca en cada venta')}</p>
+              <p className="mt-1">{t('Para lo que no depende del producto sino de la venta, como «Comisión socio». Crea un Sí/No y marca «Se marca en cada venta»: en Nueva venta cada línea trae su interruptor y en Ventas filtras por él y ves el total a pagar.')}</p>
             </div>
             <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
               <p className="font-semibold text-gray-800">🧩 {t('Ya vienen unos de fábrica')}</p>

@@ -33,6 +33,9 @@ import { formatQty } from '../utils/quantity'
 import HelpDrawer from '../components/common/HelpDrawer'
 import { useT } from '../i18n'
 import { priceWarnings } from '../utils/priceSanity'
+import { useParameters } from '../hooks/useParameters'
+import { adminBizParam } from '../utils/adminBiz'
+import { perSaleParams, lineMarks, toggleMark, marksField } from '../utils/saleMarks'
 
 // Aggregate amounts (sale totals, discount totals) come back rounded to 2
 // decimals from the BE — `formatPrice` falls through to the same formatting.
@@ -349,7 +352,7 @@ function ProductCard({ product, inCart, onAdd, canEditPrices, onSalePriceSaved, 
 // ── CartItem ──────────────────────────────────────────────────────────────────
 
 function CartItem({ item, canApplyDiscount, onQtyChange, onRemove, onPriceChange, onLotChange, onAddLine, canAddLine,
-  onSaleUnitChange, onApplySuggestion, onAddFormLine, canAddFormLine, overStock }) {
+  onSaleUnitChange, onApplySuggestion, onAddFormLine, canAddFormLine, overStock, markParams = [], onToggleMark }) {
   const t = useT()
   const { product, quantity, unitPrice } = item
   const key = lineKey(item)
@@ -387,6 +390,27 @@ function CartItem({ item, canApplyDiscount, onQtyChange, onRemove, onPriceChange
           <X size={13} />
         </button>
       </div>
+
+      {/* William (30-nov-2026): «Comisión socio» y demás Sí/No que se marcan en cada venta. Sale como lo tenga el
+          producto; el vendedor lo cambia en esta línea sin tocar el producto. */}
+      {markParams.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5" data-testid="sale-line-marks">
+          {markParams.map((p) => {
+            const on = lineMarks(item, markParams).includes(p.id)
+            return (
+              <button key={p.id} type="button" role="switch" aria-checked={on} onClick={() => onToggleMark(key, p.id, !on)}
+                data-testid="sale-line-mark"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-gray-300 bg-white text-gray-500 hover:bg-gray-50'}`}>
+                <span className={`relative inline-block h-3.5 w-6 rounded-full transition-colors ${on ? 'bg-white/40' : 'bg-gray-200'}`}>
+                  <span className={`absolute top-0.5 h-2.5 w-2.5 rounded-full transition-all ${on ? 'left-3 bg-white' : 'left-0.5 bg-gray-400'}`} />
+                </span>
+                {p.name}: {on ? t('Sí') : t('No')}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {/* Frank, 7-nov-2026: al vender se dice si es del lote o no. Mismo precio; lo que cambia es de dónde sale. */}
       {buckets.length > 0 && (
@@ -795,6 +819,9 @@ export default function NewSalePage() {
   // Scroll infinito: el cajero ve TODOS los matches ("silicona" = 35 en
   // Ferrefano) bajando en la lista, sin tope ni paginación.
   const productSearch = useProductSearch(debouncedSearch)
+  // Sí/No que se marcan en cada venta (Comisión socio): cada línea del carrito trae su interruptor.
+  const { data: allParams } = useParameters(adminBizParam(user))
+  const markParams = perSaleParams(allParams)
   const { items: searchResults, isLoading: loadingProducts } = productSearch
   const cartIds       = new Set(cart.map((i) => i.product.id))
 
@@ -856,6 +883,7 @@ export default function NewSalePage() {
   }
   // Las líneas se identifican por producto + lote: el mismo producto puede ir en dos, una por lote.
   const removeFromCart = (key) => setCart((prev) => prev.filter((i) => lineKey(i) !== key))
+  const changeMark = (key, paramId, on) => setCart((prev) => prev.map((i) => (lineKey(i) === key ? toggleMark(i, markParams, paramId, on) : i)))
   const changeLot = (key, lotId) => setCart((prev) => changeLineLot(prev, key, lotId))
   const addLotLine = (product) => setCart((prev) => [...prev, {
     product, quantity: 1, lotId: undefined,
@@ -983,6 +1011,7 @@ export default function NewSalePage() {
           ...saleUnitField(i),
           ...(i.lotId && { lotId: i.lotId }),
           ...(overrideUsed && { unitPriceOverride: enteredPrice }),
+          ...marksField(i, markParams),
         }
       })
 
@@ -1226,6 +1255,8 @@ export default function NewSalePage() {
                     onAddFormLine={addFormLine}
                     canAddFormLine={saleUnitsOf(item.product).length > 0 && !lotMissing(item) && freeForms(item).length > 0}
                     overStock={overStock.includes(item)}
+                    markParams={markParams}
+                    onToggleMark={changeMark}
                   />
                 ))}
               </div>

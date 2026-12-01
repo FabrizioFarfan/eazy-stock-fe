@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react'
 import { X, Tag, Undo2, Loader2, ShoppingCart, User, UserRound, Wallet, CheckCircle2, UserPlus, TrendingDown, FileText } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSaleDetail } from '../../hooks/useReports'
-import { useSaleReturns, useCreateSaleReturn, useAssignSaleCustomer } from '../../hooks/useSales'
+import { useSaleReturns, useCreateSaleReturn, useAssignSaleCustomer, useSetSaleItemMark } from '../../hooks/useSales'
+import { useParameters } from '../../hooks/useParameters'
+import { adminBizParam } from '../../utils/adminBiz'
+import { perSaleParams } from '../../utils/saleMarks'
 import { useCustomer } from '../../hooks/useCustomers'
 import { useMyBusiness } from '../../hooks/useMyBusinesses'
 import CustomerSelectModal from '../customers/CustomerSelectModal'
@@ -53,6 +56,17 @@ export default function SaleDetailModal({ saleId, onClose }) {
       onError: (err) => toast.error(err?.response?.data?.message ?? t('No pudimos actualizar el cliente')),
     })
   }
+
+  // Comisión socio (William, 30-nov-2026): las líneas se marcan o desmarcan también después de vender.
+  const { data: allParams } = useParameters(adminBizParam(user), { enabled: !!saleId })
+  const markParams = perSaleParams(allParams)
+  const setMark = useSetSaleItemMark()
+  const canMark = !!sale && can('canRegisterSale') && (user?.role !== 'EMPLOYEE' || sale.employeeId === user?.id)
+  const toggleMark = (item, p, on) => setMark.mutate({ saleId, itemId: item.id, parameterId: p.id, on }, {
+    onSuccess: () => toast.success(on ? t('«{name}»: Sí en {product}', { name: p.name, product: item.productName })
+      : t('«{name}»: No en {product}', { name: p.name, product: item.productName })),
+    onError: (err) => toast.error(err?.response?.data?.message ?? t('No pudimos cambiar la marca')),
+  })
 
   const [returnMode, setReturnMode] = useState(false)
   const [returnQty, setReturnQty] = useState({})   // { saleItemId: "1.5" }
@@ -320,6 +334,23 @@ export default function SaleDetailModal({ saleId, onClose }) {
                               <span className="line-through">{formatCurrency(as.listPrice)}</span>
                             </p>
                           ) : null}
+                          {markParams.length > 0 && (
+                            <div className="mt-1 flex flex-wrap gap-1" data-testid="sale-item-marks">
+                              {markParams.map((p) => {
+                                const on = (item.marks ?? []).includes(p.id)
+                                if (!canMark && !on) return null
+                                return (
+                                  <button key={p.id} type="button" role="switch" aria-checked={on} disabled={!canMark || setMark.isPending}
+                                    onClick={() => toggleMark(item, p, !on)} data-testid="sale-item-mark"
+                                    title={canMark ? t('Toca para cambiarlo en esta venta') : undefined}
+                                    className={`rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition-colors disabled:cursor-default ${
+                                      on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-gray-300 bg-white text-gray-400 hover:bg-gray-50'}`}>
+                                    {on ? '✓' : '○'} {p.name}: {on ? t('Sí') : t('No')}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          )}
                           {returned > 0 && (
                             <p className="mt-0.5 text-xs text-purple-600">
                               <Undo2 size={10} className="-mt-0.5 inline" /> {t('Devuelto')}: {returned}

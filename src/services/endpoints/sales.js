@@ -19,4 +19,9 @@ export const salesApi = {
   // Devoluciones (total o parcial): data = { items: [{ saleItemId, quantity }], notes? }
   createReturn: (saleId, data) => api.post(`/sales/${saleId}/returns`, data),
   getReturns:   (saleId)       => api.get(`/sales/${saleId}/returns`),
+
+  // Comisión socio (API 1.33.0): lo vendido con un Sí/No «de cada venta» en un período, y marcar/desmarcar una línea después.
+  // params: { from?, to?, employeeId?, businessId? } → { salesCount, linesCount, grossAmount, discountAmount, returnedAmount, netAmount, products: [...] }
+  markSummary: (parameterId, params) => api.get(`/sales/marks/${parameterId}/summary`, { params }),
+  setItemMark: (saleId, itemId, parameterId, on) => api.put(`/sales/${saleId}/items/${itemId}/marks/${parameterId}`, null, { params: { on } }),
 }

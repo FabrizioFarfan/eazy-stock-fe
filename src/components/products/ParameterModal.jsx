@@ -32,6 +32,7 @@ export default function ParameterModal({ parameter, onClose, onCreated, initialN
   const [unit, setUnit] = useState(parameter?.unit ?? 'cm')
   const [options, setOptions] = useState(parameter?.options ?? [])
   const [pinned, setPinned] = useState(!!parameter?.pinned)
+  const [perSale, setPerSale] = useState(!!parameter?.perSale)
   const [optInput, setOptInput] = useState('')
   const [touched, setTouched] = useState(false)
 
@@ -53,7 +54,7 @@ export default function ParameterModal({ parameter, onClose, onCreated, initialN
     e.stopPropagation()
     setTouched(true)
     if (!ready) return
-    const data = { name: name.trim(), type, unit: type === 'NUMBER' ? unit.trim() || null : null, options: type === 'OPTIONS' ? options : null, pinned }
+    const data = { name: name.trim(), type, unit: type === 'NUMBER' ? unit.trim() || null : null, options: type === 'OPTIONS' ? options : null, pinned, perSale: type === 'YES_NO' && perSale }
     try {
       let saved
       if (isEdit) saved = await update.mutateAsync({ id: parameter.id, data, params: adminBizParam(user) })
@@ -118,6 +119,17 @@ export default function ParameterModal({ parameter, onClose, onCreated, initialN
           <span className="block text-xs text-gray-500">{t('Sin fijar, solo aparece cuando el producto ya tiene valor o lo añades con «Añadir parámetro».')}</span>
         </span>
       </label>
+
+      {/* William (30-nov-2026, «Comisión socio»): un Sí/No que no es del producto sino de CADA venta. */}
+      {type === 'YES_NO' && (
+        <label className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm ${perSale ? 'border-emerald-300 bg-emerald-50' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>
+          <input type="checkbox" checked={perSale} onChange={(e) => setPerSale(e.target.checked)} className="mt-0.5 accent-emerald-600" />
+          <span>
+            <span className="block font-semibold text-gray-900">{t('Se marca en cada venta')}</span>
+            <span className="block text-xs text-gray-500">{t('Al vender, cada línea lleva su propio Sí/No (lo que tenga el producto es solo lo que sale marcado de serie). En Ventas filtras las marcadas y ves cuánto suman: sirve para comisiones, como «Comisión socio».')}</span>
+          </span>
+        </label>
+      )}
 
       {type === 'NUMBER' && (
         <EntityField label={t('Medida')} hint={t('Se muestra al lado del número: 25 cm, 1.5 L, 2 kg.')}>

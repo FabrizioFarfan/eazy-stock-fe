@@ -3,6 +3,14 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.47.0 — 2026-12-01 (William: «Comisión socio», marcar algunas ventas y saber cuánto pagar)
+
+- **Parámetros**: un Sí/No puede ser «Se marca en cada venta» (casilla nueva en el modal; la tarjeta lo dice con «🧾 En cada venta»). Lo que tenga el producto pasa a ser solo lo que sale marcado de serie.
+- **Nueva venta**: cada línea del carrito trae su interruptor («Comisión socio: Sí/No»), que sale como lo tenga el producto y se cambia en esa línea sin tocar el producto. Viaja en `items[].marks` (API 1.33.0).
+- **Ventas**: filtro «Solo «…: Sí»» y tarjeta con lo cobrado por las líneas marcadas en las fechas elegidas (con su parte del descuento al total y sin lo devuelto), cuántas ventas y líneas, y el desglose por producto.
+- **Detalle de la venta**: cada línea enseña sus marcas y se pueden encender o apagar después de vender (el dueño en cualquier venta; el vendedor en las suyas).
+- Ayudas de Parámetros y Ventas al día; `utils/saleMarks.js` con 5 tests.
+
 ## 1.46.1 — 2026-11-26 (William: al armar el pedido con lo vendido en unas fechas le salían los de stock bajo)
 
 - **Stock › Movimientos › Ventas › «Armar pedido»** abre siempre con lo vendido en las fechas elegidas y nada más. Antes, si había un pedido a medias de ese proveedor hecho desde Stock bajo (basta abrirlo y cerrarlo sin enviar), ese pedido volvía a salir en lugar de lo vendido, con el título de las fechas encima.

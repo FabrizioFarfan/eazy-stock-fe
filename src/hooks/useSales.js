@@ -62,3 +62,26 @@ export function useCreateSaleReturn(saleId) {
     },
   })
 }
+
+/** Comisión socio (William, 30-nov-2026): cuánto suma lo marcado con un Sí/No «de cada venta» en el período. */
+export function useSaleMarkSummary(parameterId, params, options = {}) {
+  return useQuery({
+    queryKey: [SALES_KEY, 'mark-summary', parameterId, params],
+    queryFn: () => salesApi.markSummary(parameterId, params).then((r) => r.data.data),
+    enabled: !!parameterId,
+    placeholderData: (prev) => prev,
+    ...options,
+  })
+}
+
+/** Marcar o desmarcar una línea de una venta ya hecha. */
+export function useSetSaleItemMark() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ saleId, itemId, parameterId, on }) => salesApi.setItemMark(saleId, itemId, parameterId, on).then((r) => r.data.data),
+    onSuccess: (data, vars) => {
+      qc.setQueryData(['sales', 'detail', vars.saleId], data)
+      qc.invalidateQueries({ queryKey: [SALES_KEY] })
+    },
+  })
+}
