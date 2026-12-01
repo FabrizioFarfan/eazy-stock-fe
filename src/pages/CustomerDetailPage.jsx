@@ -5,12 +5,16 @@ import {
   ArrowLeft, Edit, DollarSign, Sliders, Loader2,
   TrendingUp, TrendingDown, FileText, Phone, Mail, MapPin,
   MessageCircle, FilePlus2, CheckCircle2, History,
-  ShoppingBag, Star, Clock, Repeat, Wallet, ShoppingCart,
+  ShoppingBag, Star, Clock, Repeat, Wallet, ShoppingCart, Trash2, RotateCcw, Archive,
 } from 'lucide-react'
+import { toast } from 'sonner'
+import DeleteCustomerModal from '../components/customers/DeleteCustomerModal'
+import { daysLeft } from '../utils/customerTrash'
+import { getErrorMessage } from '../utils/handleApiError'
 import {
   useCustomer, useCustomerTransactions,
   useRegisterCustomerPayment, useAdjustCustomerDebt,
-  useCustomerSales, useCustomerSummary,
+  useCustomerSales, useCustomerSummary, useRestoreCustomer,
 } from '../hooks/useCustomers'
 import { formatQty } from '../utils/quantity'
 import { useQuoteSearch } from '../hooks/useQuotes'
@@ -273,7 +277,7 @@ export default function CustomerDetailPage() {
   const backLabel = location.state?.fromLabel
   const t = useT()
   const { can, user } = useAuth()
-  const canManage = can('canManageCustomers')
+  const canManageRole = can('canManageCustomers')
   const canSell   = can('canRegisterSale')
 
   const { data: customer, isLoading, isError } = useCustomer(id)
@@ -288,6 +292,8 @@ export default function CustomerDetailPage() {
   const [showAdjustment, setShowAdjustment] = useState(false)
   const [openSaleId, setOpenSaleId]       = useState(null)
   const [openQuoteId, setOpenQuoteId]     = useState(null)
+  const [showDelete, setShowDelete]       = useState(false)
+  const restore = useRestoreCustomer()
   const scrollToHistory = () => {
     document.getElementById('historial-movimientos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -302,6 +308,14 @@ export default function CustomerDetailPage() {
       </div>
     )
   }
+
+  // Eliminado (William, 1-dic-2026): la ficha se ve, sin acciones, con «Restaurar» durante 30 días.
+  const deleted   = !!customer.deletedAt || customer.active === false
+  const canManage = canManageRole && !deleted
+  const doRestore = () => restore.mutate({ id, params: user?.role === 'SUPER_ADMIN' && user?.businessId ? { businessId: user.businessId } : {} }, {
+    onSuccess: () => toast.success(t('«{name}» vuelve a tu lista de clientes', { name: customer.name })),
+    onError: (err) => toast.error(getErrorMessage(err)),
+  })
 
   const debt    = Number(customer.currentDebt ?? 0)
   const limit   = customer.creditLimit != null ? Number(customer.creditLimit) : null
@@ -324,6 +338,23 @@ export default function CustomerDetailPage() {
           <CustomerHelp />
         </HelpDrawer>
       </div>
+
+      {deleted && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3" data-testid="customer-deleted-banner">
+          <Archive size={18} className="text-gray-500" />
+          <p className="min-w-0 flex-1 text-sm text-gray-700">
+            {customer.purged
+              ? t('Cliente eliminado. Pasaron los 30 días y sus datos de contacto ya se borraron; sus ventas siguen en tu historial.')
+              : t('Cliente eliminado. Ya no sale en tu lista ni al vender. Lo puedes restaurar durante {n} días más.', { n: daysLeft(customer.deletedAt) })}
+          </p>
+          {canManageRole && !customer.purged && (
+            <button type="button" onClick={doRestore} disabled={restore.isPending} data-testid="customer-restore"
+              className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50">
+              <RotateCcw size={14} />{t('Restaurar')}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Perfil: quién es y cuánto debe */}
       <ProfileHero
@@ -381,6 +412,12 @@ export default function CustomerDetailPage() {
               <button onClick={() => setShowAdjustment(true)}
                 className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-100">
                 <Sliders size={14} />{t('Ajustar deuda')}
+              </button>
+            )}
+            {canManage && (
+              <button onClick={() => setShowDelete(true)} data-testid="customer-delete"
+                className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">
+                <Trash2 size={14} />{t('Eliminar cliente')}
               </button>
             )}
           </div>
@@ -500,6 +537,11 @@ export default function CustomerDetailPage() {
       </div>
 
       {showEdit && <CustomerFormModal customer={customer} onClose={() => setShowEdit(false)} />}
+      {showDelete && (
+        <DeleteCustomerModal customer={customer} onClose={() => setShowDelete(false)}
+          onDeleted={() => navigate('/customers')}
+          onPay={() => setShowPayment(true)} onAccount={scrollToHistory} />
+      )}
       {showPayment && (
         <PaymentModal
           entity={customer}

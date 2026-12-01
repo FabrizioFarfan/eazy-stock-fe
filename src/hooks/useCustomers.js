@@ -46,8 +46,48 @@ export function useUpdateCustomer() {
 export function useDeleteCustomer() {
   const qc = useQueryClient()
   return useMutation({
-    // acepta un id pelado o { id, params } (SUPER_ADMIN pasa businessId)
-    mutationFn: (vars) => (typeof vars === 'object' ? customersApi.remove(vars.id, vars.params) : customersApi.remove(vars)),
+    // acepta un id pelado o { id, params } (businessId del SUPER_ADMIN, forgiveDebt, confirmName)
+    mutationFn: (vars) => (typeof vars === 'object' ? customersApi.remove(vars.id, vars.params) : customersApi.remove(vars))
+      .then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [CUSTOMERS_KEY] })
+      qc.invalidateQueries({ queryKey: [CUSTOMER_TXNS_KEY] })
+      qc.invalidateQueries({ queryKey: ['reports'] })
+    },
+  })
+}
+
+/** Qué pasa si se elimina (William, 1-dic-2026): sin historial, con historial que se conserva, o con deuda. */
+export function useCustomerDeletionCheck(id, params = {}, options = {}) {
+  return useQuery({
+    queryKey: [CUSTOMERS_KEY, 'deletion-check', id, params],
+    queryFn: () => customersApi.deletionCheck(id, params).then((r) => r.data.data),
+    enabled: !!id,
+    staleTime: 0,
+    ...options,
+  })
+}
+
+export function useBulkDeleteCustomers() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ ids, params }) => customersApi.bulkRemove(ids, params).then((r) => r.data.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [CUSTOMERS_KEY] }),
+  })
+}
+
+export function useDeletedCustomers(params = {}, options = {}) {
+  return useQuery({
+    queryKey: [CUSTOMERS_KEY, 'deleted', params],
+    queryFn: () => customersApi.deleted(params).then((r) => r.data.data ?? []),
+    ...options,
+  })
+}
+
+export function useRestoreCustomer() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, params }) => customersApi.restore(id, params).then((r) => r.data.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: [CUSTOMERS_KEY] }),
   })
 }

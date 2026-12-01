@@ -3,6 +3,13 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.48.0 — 2026-12-01 (William: eliminar clientes, con todas las precauciones)
+
+- **Clientes**: «Eliminar cliente» en el ⋯ de cada fila y en la ficha (solo dueño o quien gestiona clientes). El modal pregunta antes a la API qué pasa: sin historial se elimina; con ventas, cotizaciones o pagos se elimina y explica que el historial se conserva; con deuda queda bloqueado y ofrece «Registrar pago», «Ver estado de cuenta» o, solo el dueño, «Perdonar la deuda y eliminar» escribiendo el nombre.
+- **Varios a la vez**: casillas en la lista y «Eliminar seleccionados», con el resumen de eliminados, con historial y bloqueados por deuda.
+- **«Clientes eliminados»**: papelera de 30 días con «Restaurar» (acceso en Clientes y aviso en la ficha del eliminado).
+- Ayuda de Clientes al día; diccionario `i18n/dict/customerDelete.js` (en/it); `utils/customerTrash.js` con tests. API 1.34.0.
+
 ## 1.47.0 — 2026-12-01 (William: «Comisión socio», marcar algunas ventas y saber cuánto pagar)
 
 - **Parámetros**: un Sí/No puede ser «Se marca en cada venta» (casilla nueva en el modal; la tarjeta lo dice con «🧾 En cada venta»). Lo que tenga el producto pasa a ser solo lo que sale marcado de serie.

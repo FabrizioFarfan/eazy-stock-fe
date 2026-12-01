@@ -5,7 +5,15 @@ export const customersApi = {
   getById:  (id)          => api.get(`/customers/${id}`),
   create:   (data)        => api.post('/customers', data),
   update:   (id, data, params) => api.put(`/customers/${id}`, data, { params }),
+  // Eliminar (API 1.34.0, William 1-dic): params { businessId?, forgiveDebt?, confirmName? }. Con deuda: 409 salvo perdonar (dueño).
   remove:   (id, params)  => api.delete(`/customers/${id}`, { params }),
+  // { state: CLEAN|HISTORY|DEBT, salesCount, quotesCount, paymentsCount, debt, canForgive }
+  deletionCheck: (id, params) => api.get(`/customers/${id}/deletion-check`, { params }),
+  // { ids } → { deleted, withHistory, blocked: [{ id, name, debt }] }
+  bulkRemove: (ids, params) => api.post('/customers/bulk-delete', { ids }, { params }),
+  // Papelera de 30 días
+  deleted:  (params)      => api.get('/customers/deleted', { params }),
+  restore:  (id, params)  => api.post(`/customers/${id}/restore`, null, { params }),
 
   getTransactions: (id, params) => api.get(`/customers/${id}/transactions`, { params }),
   // Cobros de TODO el negocio por período (William, 3-oct): params { from?, to?, type?, page?, size?, businessId? }
