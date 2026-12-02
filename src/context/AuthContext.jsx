@@ -13,6 +13,7 @@ import { saveSetupPending } from "../utils/setupPendingNotice";
 import { markCodeSent, clearCodeSent } from "../utils/emailCode";
 import { VERIFY_CODE_PATH, isEmailGated, afterVerifyPath } from "../utils/emailGate";
 import { isTransientFailure, reconnectDelay } from "../utils/sessionErrors";
+import { maintenanceHome } from "../utils/maintenance";
 
 const AuthContext = createContext(null);
 
@@ -188,7 +189,7 @@ export function AuthProvider({ children }) {
     }
     await Promise.all([loadPermissions(), loadTutorials(userData)]);
 
-    navigate(REDIRECT_BY_ROLE[userData.role] ?? "/dashboard");
+    navigate(maintenanceHome(userData) ?? REDIRECT_BY_ROLE[userData.role] ?? "/dashboard");
   };
 
   // Cambiar el correo (API 1.18.0, EMAIL-CHANGE-SPEC.md): el JWT lleva el correo, así que el API

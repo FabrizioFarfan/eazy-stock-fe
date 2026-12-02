@@ -4,12 +4,13 @@ import {
   LayoutDashboard, Package, ShoppingCart, Plus,
   ArrowUpDown, BarChart2, Users, Building2,
   LogOut, Truck, Tag, FolderOpen, X, Settings, Bell, ChevronDown,
-  Wallet, HandCoins, FileText, Trophy, Scale, Crown, Award, MapPin, ShoppingBag, Store, SlidersHorizontal,
+  Wallet, HandCoins, FileText, Trophy, Scale, Crown, Award, MapPin, ShoppingBag, Store, SlidersHorizontal, Wrench,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import LogoutConfirm from '../components/common/LogoutConfirm'
 import { useT } from '../i18n'
 import { APP_VERSION } from '../utils/version'
+import { isMaintenance, maintenanceNav, navAllowed } from '../utils/maintenance'
 
 const BOSS_ITEM = { icon: Crown, label: 'Panel Boss', path: '/boss' }
 // 30-oct-2026: visitas de la web pública (analítica propia)
@@ -108,12 +109,13 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
     onClose()
   }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Negocio con el módulo Mantenimiento (nota 260): sin ventas, caja ni fiado; «Refacciones» por «Productos».
+  const roleItems = navItemsForRole(user?.role)
   const baseItems = user?.isBoss
     ? [BOSS_ITEM, VISITS_ITEM, ...SUPER_ADMIN_NAV]
-    : navItemsForRole(user?.role)
+    : isMaintenance(user) ? maintenanceNav(roleItems, { board: Wrench, units: Truck }) : roleItems
 
-  const allowed = (item) => (!item.permission || can(item.permission))
-    && (!item.hideIfPermission || !can(item.hideIfPermission))
+  const allowed = (item) => navAllowed(item, can)
   // Un grupo con un solo hijo visible se muestra como enlace normal.
   const items = baseItems.flatMap((item) => {
     if (!item.children) return allowed(item) ? [item] : []

@@ -8,6 +8,8 @@ import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import PageWatermark from '../components/common/PageWatermark'
 import TutorialModal from '../components/tutorial/TutorialModal'
+import { MAINTENANCE_WELCOME_STEPS } from '../components/tutorial/guides'
+import { isMaintenance } from '../utils/maintenance'
 import SubscriptionBanner from '../components/subscription/SubscriptionBanner'
 import { useAuth } from '../context/AuthContext'
 import { useBusinessSocket } from '../hooks/useBusinessSocket'
@@ -110,7 +112,7 @@ export default function AppLayout({ children }) {
         </main>
       </div>
       <PageWatermark />
-      {showTutorial && <TutorialModal onClose={closeTutorial} />}
+      {showTutorial && <TutorialModal onClose={closeTutorial} steps={isMaintenance(user) ? MAINTENANCE_WELCOME_STEPS : undefined} />}
     </div>
   )
 }

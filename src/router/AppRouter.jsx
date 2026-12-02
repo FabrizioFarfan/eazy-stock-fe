@@ -28,12 +28,17 @@ const ROLE_HOME = { SUPER_ADMIN: '/admin/businesses', OWNER: '/dashboard', EMPLO
 function LandingRoute() {
   const { token, user, isLoading } = useAuth()
   if (isLoading) return <SessionSpinner dark />
-  if (token) return <Navigate to={user?.isBoss ? '/boss' : (ROLE_HOME[user?.role] ?? '/dashboard')} replace />
+  if (token) return <Navigate to={user?.isBoss ? '/boss' : (maintenanceHome(user) ?? ROLE_HOME[user?.role] ?? '/dashboard')} replace />
   return <LandingPage />
 }
 import DashboardPage  from '../pages/DashboardPage'
 import WelcomePage    from '../pages/WelcomePage'
 import ProductsPage   from '../pages/ProductsPage'
+import MaintenanceBoardPage from '../pages/maintenance/MaintenanceBoardPage'
+import MaintenanceUnitsPage from '../pages/maintenance/MaintenanceUnitsPage'
+import MaintenanceReportFormPage from '../pages/maintenance/MaintenanceReportFormPage'
+import MaintenanceReportPage from '../pages/maintenance/MaintenanceReportPage'
+import { maintenanceHome } from '../utils/maintenance'
 import ProductImportPage from '../pages/ProductImportPage'
 import ProductPhotoLoadPage from '../pages/ProductPhotoLoadPage'
 import ReceiptPhotoPage from '../pages/ReceiptPhotoPage'
@@ -122,6 +127,19 @@ export default function AppRouter() {
       {/* Onboarding «Carga tu catálogo» (20-oct-2026): a donde cae una cuenta recién creada. */}
       <Route path="/bienvenida" element={
         <ProtectedRoute allowedRoles={['OWNER']}><WelcomePage /></ProtectedRoute>
+      } />
+      {/* 2-dic-2026 (nota 260): módulo Mantenimiento, solo en negocios con el módulo encendido desde Boss. */}
+      <Route path="/mantenimiento" element={
+        <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><MaintenanceBoardPage /></ProtectedRoute>
+      } />
+      <Route path="/mantenimiento/unidades" element={
+        <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><MaintenanceUnitsPage /></ProtectedRoute>
+      } />
+      <Route path="/mantenimiento/reportes/nuevo" element={
+        <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><MaintenanceReportFormPage /></ProtectedRoute>
+      } />
+      <Route path="/mantenimiento/reportes/:id" element={
+        <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><MaintenanceReportPage /></ProtectedRoute>
       } />
       <Route path="/products" element={
         <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><ProductsPage /></ProtectedRoute>

@@ -7,6 +7,8 @@ export const bossApi = {
   //   photoLoads: { loads, inputTokens, outputTokens, productsCreated, costUsd } | null (API 1.30.0) }] }
   // API 1.19.0 (30-oct): qué es la cuenta de un dueño — 'CUSTOMER' | 'TESTER' | 'TEAM' | null (sin revisar).
   setAccountKind: (userId, kind) => api.patch(`/boss/accounts/${userId}/kind`, { kind }),
+  // API 1.37.0 (2-dic): módulos por negocio. Hoy solo «mantenimiento». Devuelve { id, maintenanceEnabled }.
+  setModules: (businessId, modules) => api.patch(`/boss/businesses/${businessId}/modules`, modules),
   // API 1.21.0 (4-nov): Socios. { bosses: [UserResponse], partners: [UserResponse con accountKind TEAM] }
   getTeam: () => api.get('/boss/team'),
   // API 1.21.2 (4-nov): dar por confirmado el correo de una cuenta de prueba (sin buzón real)

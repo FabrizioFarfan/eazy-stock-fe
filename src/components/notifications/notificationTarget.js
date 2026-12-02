@@ -19,6 +19,13 @@ export function notificationTarget(n, role) {
     case 'RECEIPT_COST_PENDING':
       // Un vendedor anotó mercadería sin precios: el dueño abre esa recepción para ponerle el costo.
       return id ? `/stock?tab=receipts&receipt=${encodeURIComponent(id)}` : '/stock?tab=receipts&pending=1'
+    // Mantenimiento (API 1.37.0): todos los avisos abren su reporte.
+    case 'MAINT_REPORT_NEW':
+    case 'MAINT_REPORT_RESUBMITTED':
+    case 'MAINT_REPORT_APPROVED':
+    case 'MAINT_REPORT_NEEDS_INFO':
+    case 'MAINT_REPORT_CLOSED':
+      return id ? `/mantenimiento/reportes/${encodeURIComponent(id)}` : '/mantenimiento'
     default:
       return null
   }

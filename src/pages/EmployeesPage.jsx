@@ -60,10 +60,17 @@ const PERMISSION_META = [
   { key: 'canSellOnCredit',        label: 'Vender al fiado' },
   { key: 'canManageCustomers',     label: 'Gestionar clientes y cuentas por cobrar' },
 ]
+// Solo en negocios con el módulo Mantenimiento (nota 260): los dos roles de la planta.
+const MAINTENANCE_PERMISSION_META = [
+  { key: 'canReportMaintenance',   label: 'Mecánico: reportar fallas y revisiones' },
+  { key: 'canApproveMaintenance',  label: 'Jefe de planta: aprobar reportes y llevar las unidades' },
+]
 
 function PermissionsPanel({ targetUser, onClose }) {
   const t = useT()
   const qc = useQueryClient()
+  const { user: me } = useAuth()
+  const metas = me?.maintenanceEnabled ? [...MAINTENANCE_PERMISSION_META, ...PERMISSION_META] : PERMISSION_META
 
   const { data: perms, isLoading } = useQuery({
     queryKey: ['permissions', targetUser.id],
@@ -101,7 +108,7 @@ function PermissionsPanel({ targetUser, onClose }) {
             </div>
           ) : (
             <ul className="space-y-4">
-              {PERMISSION_META.map(({ key, label }) => {
+              {metas.map(({ key, label }) => {
                 const value = perms?.[key] ?? false
                 return (
                   <li key={key} className="flex items-center justify-between gap-4">

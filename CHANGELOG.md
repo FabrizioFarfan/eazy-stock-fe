@@ -3,6 +3,20 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.51.0 — 2026-12-02 (módulo «Mantenimiento», parte 1: unidades, reportar falla con foto, aprobación)
+
+- **Solo para negocios con el módulo encendido** (hoy, una planta de concreto que usa Eazy Stock como almacén de refacciones y no vende). Para el resto no cambia nada.
+- **Panel Boss**: cada tarjeta de negocio trae «Módulos» con el interruptor «Mantenimiento · Sí/No».
+- **Menú propio**: «Mantenimiento» y «Unidades» arriba, «Refacciones» en vez de «Productos», y sin ventas, cotización, caja, clientes ni fiado. Al entrar se abre el tablero. Bienvenida propia, corta y sin hablar de ventas.
+- **Mantenimiento (tablero)**: cuántas unidades están operando, esperando aprobación, en revisión, esperando refacción y listas para instalar; unidades a la izquierda y reportes abiertos a la derecha; aviso «N reportes esperan por ti».
+- **Unidades**: alta, edición y baja (número o nombre, placa, notas) y el historial de reportes de cada una.
+- **Reportar falla o revisión** (pensado para el teléfono del mecánico): unidad, qué pasa, fotos con la cámara o de la galería (se achican antes de subir, hasta 6) y la refacción del catálogo o escrita a mano; al elegirla dice ahí mismo si hay en almacén. Botón de enviar fijo abajo.
+- **Reporte**: el jefe de planta aprueba o lo devuelve escribiendo qué falta; el mecánico lo completa y lo reenvía; historial de quién hizo qué; cerrar al terminar.
+- **Empleados › Permisos**: «Mecánico: reportar fallas y revisiones» y «Jefe de planta: aprobar reportes y llevar las unidades» (solo salen en esos negocios).
+- **Avisos**: los del módulo tienen su icono y abren el reporte.
+- es/en/it (`i18n/dict/maintenance.js`). Tests: `utils/maintenance.test.mjs`.
+- Falta (partes siguientes): cotizar a 3 proveedores y comparar; compra, «instalada» con salida de stock e historial por unidad.
+
 ## 1.50.0 — 2026-12-02 (importar: stock mínimo, unidad y categoría; qué hacer si la lista está en PDF)
 
 - **Importar productos › Mapear columnas**: tres campos nuevos, «Stock mínimo», «Unidad» y «Categoría» (o sistema, familia, rubro). Se reconocen solos por el encabezado y en «Revisar» salen debajo del nombre de cada fila. Sirve para listas de almacén (refacciones, repuestos) que no traen precios ni proveedor.

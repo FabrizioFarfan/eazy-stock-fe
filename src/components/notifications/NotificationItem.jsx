@@ -1,4 +1,4 @@
-import { Bell, ShoppingCart, Package, CheckCircle, RotateCcw, TrendingDown, CalendarClock } from 'lucide-react'
+import { Bell, ShoppingCart, Package, CheckCircle, RotateCcw, TrendingDown, CalendarClock, Wrench, Undo2 } from 'lucide-react'
 import { useT, dateLocale } from '../../i18n'
 
 /** «Hace 5 min» / «Hace 3h» / «12 ago» — la campana y la página lo muestran igual. */
@@ -27,6 +27,12 @@ const TYPE_CONFIG = {
   EXPIRING:       { Icon: CalendarClock, color: 'text-purple-600', iconBg: 'bg-purple-100', label: 'Por vencer' },
   // SupplierReceiptService (24-oct): un vendedor anotó mercadería sin precios.
   RECEIPT_COST_PENDING: { Icon: Package, color: 'text-amber-700', iconBg: 'bg-amber-100', label: 'Falta el costo' },
+  // MaintenanceService (2-dic, nota 260): reportes de falla y su aprobación.
+  MAINT_REPORT_NEW:         { Icon: Wrench,      color: 'text-amber-700',   iconBg: 'bg-amber-100' },
+  MAINT_REPORT_RESUBMITTED: { Icon: Wrench,      color: 'text-amber-700',   iconBg: 'bg-amber-100' },
+  MAINT_REPORT_APPROVED:    { Icon: CheckCircle, color: 'text-emerald-600', iconBg: 'bg-emerald-100' },
+  MAINT_REPORT_NEEDS_INFO:  { Icon: Undo2,       color: 'text-sky-700',     iconBg: 'bg-sky-100' },
+  MAINT_REPORT_CLOSED:      { Icon: CheckCircle, color: 'text-gray-600',    iconBg: 'bg-gray-100' },
 }
 
 /**

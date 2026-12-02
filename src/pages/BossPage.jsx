@@ -4,6 +4,11 @@ import {
   Building2, Users, ShoppingCart, Activity, CheckCircle2, Check, X, XCircle, Loader2, RefreshCw,
   ChevronLeft, ChevronRight, Map, UserPlus,
 } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Wrench } from 'lucide-react'
+import { bossApi } from '../services/endpoints/boss'
+import { getErrorMessage } from '../utils/handleApiError'
 import { useAuth } from '../context/AuthContext'
 import { useT } from '../i18n'
 import { ReportHeader, ReportHero } from '../components/reports/ReportKit'
@@ -347,6 +352,34 @@ function RoadmapStrip() {
 
 /* ── Actividad por negocio ───────────────────────────────────────────────── */
 
+/** Módulos por negocio (2-dic-2026, nota 260): hoy solo «Mantenimiento». Apagado para todos; se enciende aquí. */
+function ModuleSwitch({ biz }) {
+  const t = useT()
+  const qc = useQueryClient()
+  const toggle = useMutation({
+    mutationFn: (on) => bossApi.setModules(biz.id, { maintenance: on }),
+    onSuccess: (_r, on) => {
+      toast.success(on ? t('Mantenimiento encendido en {name}', { name: biz.name }) : t('Mantenimiento apagado en {name}', { name: biz.name }))
+      qc.invalidateQueries({ queryKey: ['boss-activity'] })
+    },
+    onError: (e) => toast.error(getErrorMessage(e)),
+  })
+  const on = !!biz.maintenanceEnabled
+  const flip = () => {
+    const ask = on
+      ? t('¿Apagar Mantenimiento en «{name}»? Vuelve el menú normal de ventas; sus reportes se conservan.', { name: biz.name })
+      : t('¿Encender Mantenimiento en «{name}»? Verá unidades y reportes, «Refacciones» en vez de «Productos», y se le ocultan ventas, caja y fiado.', { name: biz.name })
+    if (window.confirm(ask)) toggle.mutate(!on)
+  }
+  return (
+    <button type="button" onClick={flip} disabled={toggle.isPending} data-testid="boss-module-maintenance" aria-pressed={on}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition disabled:opacity-50 ${
+        on ? 'bg-blue-600 text-white' : 'bg-white text-gray-400 ring-1 ring-gray-200 hover:text-gray-600'}`}>
+      <Wrench size={11} /> {t('Mantenimiento')} · {on ? t('Sí') : t('No')}
+    </button>
+  )
+}
+
 function BusinessCard({ biz, serverTs, onPick, busy }) {
   const t = useT()
   const sale = lastSaleLabel(biz.lastSaleAt, serverTs, t)
@@ -413,6 +446,10 @@ function BusinessCard({ biz, serverTs, onPick, busy }) {
           <KindPicker kind={kindOf(biz)} busy={busy} onPick={(k) => onPick(biz.ownerId, k)} />
         </div>
       )}
+      <div className="flex items-center justify-between gap-2 border-t border-gray-50 px-4 py-2">
+        <span className="text-[11px] font-semibold text-gray-400">{t('Módulos')}</span>
+        <ModuleSwitch biz={biz} />
+      </div>
     </div>
   )
 }

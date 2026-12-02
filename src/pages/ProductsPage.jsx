@@ -4,6 +4,7 @@ import { Search, Package, Trash2, ChevronLeft, ChevronRight, Plus, SlidersHorizo
 import { useQuery } from '@tanstack/react-query'
 import { photoLoadsApi } from '../services/endpoints/photoLoads'
 import { useAuth } from '../context/AuthContext'
+import { isMaintenance } from '../utils/maintenance'
 import { useProducts, useProductUnits } from '../hooks/useProducts'
 import { useParameters } from '../hooks/useParameters'
 import { paramFiltersToQuery, paramFilterChips } from '../utils/parameters'
@@ -545,7 +546,7 @@ export default function ProductsPage() {
           vez de desbordar; las etiquetas largas se acortan en pantalla chica */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <PageTitle icon={Package} tone="cyan">{t('Productos')}</PageTitle>
+          <PageTitle icon={Package} tone="cyan">{isMaintenance(user) ? t('Refacciones') : t('Productos')}</PageTitle>
           <HelpDrawer title={t('Cómo usar Productos')} buttonLabel={t('¿Cómo funciona?')} autoOpenKey="eazystock_products_help_v2">
             <p>{hidesCost(user) ? t('Este es el catálogo: todo lo que se vende vive acá, con su precio de venta y stock.') : t('Este es tu catálogo: todo lo que vendes vive acá, con su precio de compra, precio de venta y stock.')}</p>
             <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">

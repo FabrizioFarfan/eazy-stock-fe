@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import { Menu } from 'lucide-react'
+import { isMaintenance } from '../utils/maintenance'
 import { useAuth } from '../context/AuthContext'
 import NotificationBell from '../components/NotificationBell'
 import LangSwitcher from '../i18n/LangSwitcher'
@@ -9,6 +10,9 @@ import { useT } from '../i18n'
 const PAGE_TITLES = {
   '/dashboard':          'Dashboard',
   '/products':           'Productos',
+  '/mantenimiento':          'Mantenimiento',
+  '/mantenimiento/unidades': 'Unidades',
+  '/mantenimiento/reportes/nuevo': 'Reportar falla',
   '/sales':              'Ventas',
   '/sales/new':          'Nueva Venta',
   '/stock':              'Stock',
@@ -48,7 +52,9 @@ export default function Topbar({ onMenuClick }) {
   const { user }     = useAuth()
   const t            = useT()
 
-  const title      = PAGE_TITLES[pathname] ? t(PAGE_TITLES[pathname]) : 'Eazy Stock'
+  // Con el módulo Mantenimiento el catálogo se llama «Refacciones».
+  const titleKey   = pathname === '/products' && isMaintenance(user) ? 'Refacciones' : PAGE_TITLES[pathname]
+  const title      = titleKey ? t(titleKey) : 'Eazy Stock'
   const badgeClass = ROLE_BADGE[user?.role] ?? 'bg-gray-100 text-gray-600'
   const showBell   = user?.role === 'OWNER' || user?.role === 'EMPLOYEE'
 

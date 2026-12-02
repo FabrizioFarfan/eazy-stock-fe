@@ -14,6 +14,7 @@ import { codeScreenAfterChange } from '../utils/emailChange'
 import AuthShell, { errorBoxCls, okBoxCls } from '../components/common/AuthShell'
 import CodeBoxes from '../components/email/CodeBoxes'
 import ChangeEmailDialog from '../components/email/ChangeEmailDialog'
+import { maintenanceHome } from '../utils/maintenance'
 
 const ROLE_HOME = { SUPER_ADMIN: '/admin/businesses', OWNER: '/dashboard', EMPLOYEE: '/sales/new' }
 
@@ -36,7 +37,7 @@ export default function VerifyCodePage() {
   }
   if (!token) return <Navigate to="/login" replace />
   // Nunca hizo falta (o ya confirmó en otra pestaña): a su inicio. Al confirmar aquí navega el AuthContext.
-  if (!isEmailGated(user)) return <Navigate to={user.isBoss ? '/boss' : ROLE_HOME[user.role] ?? '/dashboard'} replace />
+  if (!isEmailGated(user)) return <Navigate to={user.isBoss ? '/boss' : maintenanceHome(user) ?? ROLE_HOME[user.role] ?? '/dashboard'} replace />
   return <CodeForm user={user} />
 }
 

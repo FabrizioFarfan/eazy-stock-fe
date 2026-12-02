@@ -2,7 +2,7 @@ import {
   Package, ShoppingCart, ArrowUpDown, BarChart2, Sparkles, CalendarClock, Scale, HandCoins,
   FileText, ClipboardList, Smartphone, Bell, Users, Shield, Search, CreditCard, Check,
   UserPlus, Send, Wallet, Truck, FileSpreadsheet, Coins, Phone, Globe, Moon, AlertTriangle, Receipt,
-  EyeOff, Trash2, Archive, RotateCcw, KeyRound,
+  EyeOff, Trash2, Archive, RotateCcw, KeyRound, Wrench, CheckCircle2,
 } from 'lucide-react'
 
 /**
@@ -25,6 +25,15 @@ export const WELCOME_STEPS = [
   { icon: Bell,          color: 'bg-pink-500',   title: 'Notificaciones', desc: 'La campana avisa de ventas, devoluciones y cambios de stock mientras no mirabas. En Notificaciones está el historial completo, agrupado por día.' },
   { icon: Shield,        color: 'bg-slate-600',  title: 'Empleados con permisos', desc: 'Crea a tus vendedores y decide uno por uno qué pueden hacer: vender, fiar, aplicar descuentos, ver reportes… Lo que no les actives, no lo ven.' },
   { icon: Smartphone,    color: 'bg-slate-700',  title: 'Instálala como app', desc: 'Desde Ajustes instala Eazy Stock en tu celular o PC, activa el modo oscuro, elige el idioma y fija la moneda con la que trabaja tu negocio.' },
+]
+
+// Bienvenida de un negocio con el módulo Mantenimiento (2-dic-2026, nota 260): no vende, así que
+// nada de ventas ni fiado. Corta: el mecánico la lee de pie, en el teléfono.
+export const MAINTENANCE_WELCOME_STEPS = [
+  { icon: Sparkles,     color: 'bg-blue-600',    title: '¡Bienvenido a Eazy Stock!', desc: 'Aquí llevas el mantenimiento de tus unidades y el almacén de refacciones, desde el teléfono o la computadora.' },
+  { icon: Wrench,       color: 'bg-amber-500',   title: 'Reporta la falla con foto', desc: 'Elige la unidad, cuenta qué pasa, toma la foto y di qué refacción hace falta. Ahí mismo ves si hay en almacén.' },
+  { icon: CheckCircle2, color: 'bg-emerald-600', title: 'El jefe de planta aprueba', desc: 'Le llega el aviso al momento. Aprueba, o te lo devuelve diciendo qué falta para que lo completes y lo reenvíes.' },
+  { icon: Package,      color: 'bg-blue-500',    title: 'Refacciones al día', desc: 'En «Refacciones» ves lo que hay y lo que está bajo el mínimo. El tablero te dice cómo está cada unidad.' },
 ]
 
 export const GUIDES = {
