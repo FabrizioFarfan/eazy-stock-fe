@@ -14,7 +14,10 @@ import { toast } from 'sonner'
 import { useAuth } from '../context/AuthContext'
 import { useProductSearch, PRODUCTS_KEY } from '../hooks/useProducts'
 import LoadMoreRow from '../components/common/LoadMoreRow'
-import { useCreateSale } from '../hooks/useSales'
+import { useCreateSale, useCorrectSaleLines } from '../hooks/useSales'
+import { useDifferenceMethod } from '../hooks/useDifferenceMethod'
+import { CorrectionConfirmModal } from '../components/sales/SaleCorrection'
+import { correctionLines, correctionChanges, lineWithGoneUnit, discountChanged, settlementPayload } from '../utils/saleCorrection'
 import { usePaymentMethods, PAYMENT_METHODS_KEY } from '../hooks/usePaymentMethods'
 import { paymentMethodIcon, fallbackPaymentMethods, methodKey } from '../utils/paymentMethods'
 import { useQueryClient } from '@tanstack/react-query'
@@ -370,6 +373,20 @@ function CartItem({ item, canApplyDiscount, onQtyChange, onRemove, onPriceChange
   const isModified   = !isVariable && Math.abs(numericPrice - listPrice) > 0.0000005
   const isBelow      = !isVariable && numericPrice < listPrice - 0.0000005
   const variableMissing = isVariable && (unitPrice === '' || unitPrice == null || numericPrice <= 0)
+
+  // Corregir una venta: un producto que ya no está en el catálogo no se puede mover; su línea se queda como se vendió.
+  if (product.locked) {
+    return (
+      <div className="rounded-xl border border-gray-200 bg-gray-100/70 p-3" data-testid="locked-line">
+        <p className="text-sm font-semibold leading-snug text-gray-700">{product.name}</p>
+        <p className="mt-1 flex items-center justify-between text-sm text-gray-600">
+          <span>{formatQty(quantity)} {unitName} × {formatCurrency(numericPrice)}</span>
+          <span className="font-bold text-gray-900">{formatAmount(subtotal)}</span>
+        </p>
+        <p className="mt-1 text-[11px] text-gray-500">{t('Este producto ya no está en tu catálogo: la línea se queda como se vendió.')}</p>
+      </div>
+    )
+  }
 
   // El precio de la línea lo puede tocar cualquier vendedor (William, 15-sep):
   // por debajo del precio de venta se avisa y queda marcado, nunca se impide.
@@ -728,7 +745,12 @@ function loadSaleDraft(userId) {
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-export default function NewSalePage() {
+/**
+ * `correction` = { sale, check, cart }: la misma pantalla en modo «Corregir venta» (William, 2-dic-2026). Arranca con
+ * la venta ya hecha en el carrito; no hay borrador, cliente ni medio de pago que elegir, y al guardar se confirma el
+ * resumen de cambios y cómo se arregla la diferencia de dinero.
+ */
+export default function NewSalePage({ correction = null }) {
   const navigate      = useNavigate()
   const t             = useT()
   const { user, can } = useAuth()
@@ -737,6 +759,13 @@ export default function NewSalePage() {
   const canSellOnCredit  = can('canSellOnCredit')
 
   const createSale    = useCreateSale()
+  const correctSale   = useCorrectSaleLines()
+  const fixing        = correction?.sale ?? null
+  const diffMethod    = useDifferenceMethod(fixing)
+  const [confirming, setConfirming]     = useState(false)
+  const [fixNotes, setFixNotes]         = useState('')
+  // El producto con el stock de hoy MÁS lo que esta venta ya se llevó: así los topes valen al corregir.
+  const fixProducts = correction ? Object.fromEntries(correction.cart.map((l) => [l.product.id, l.product])) : {}
   const qc            = useQueryClient()
   const cartRef       = useRef(null)
   const scanLockRef   = useRef(false)
@@ -747,10 +776,10 @@ export default function NewSalePage() {
   // Crear al vuelo (20-oct): { name, barcode } abre el modal; null = cerrado.
   const [quickOpen, setQuickOpen]         = useState(null)
   const canRegisterSale  = can('canRegisterSale')
-  const [cart, setCart]                   = useState([])
+  const [cart, setCart]                   = useState(() => correction?.cart ?? [])
   const [notes, setNotes]                 = useState('')
-  const [discountType, setDiscountType]   = useState('PERCENTAGE')
-  const [discountValue, setDiscountValue] = useState('')
+  const [discountType, setDiscountType]   = useState(fixing?.discountType ?? 'PERCENTAGE')
+  const [discountValue, setDiscountValue] = useState(fixing?.discountValue != null ? String(Number(fixing.discountValue)) : '')
   const [onCredit, setOnCredit]           = useState(false)
   const [customer, setCustomer]           = useState(null)
   // Cómo pagó (William): se guarda con la venta y sale como burbuja en el
@@ -776,7 +805,7 @@ export default function NewSalePage() {
   // Restaurar el borrador al entrar (una sola vez, cuando ya sabemos quién es).
   const draftRestoredRef = useRef(false)
   useEffect(() => {
-    if (!user?.id || draftRestoredRef.current) return
+    if (correction || !user?.id || draftRestoredRef.current) return
     draftRestoredRef.current = true
     const d = loadSaleDraft(user.id)
     if (!d) return
@@ -799,12 +828,12 @@ export default function NewSalePage() {
 
   // Autosave del borrador en cada cambio; carrito vacío = no hay venta que guardar.
   useEffect(() => {
-    if (!user?.id || !draftRestoredRef.current) return
+    if (correction || !user?.id || !draftRestoredRef.current) return
     if (cart.length === 0) { localStorage.removeItem(saleDraftKey(user.id)); return }
     localStorage.setItem(saleDraftKey(user.id), JSON.stringify({
       cart, notes, discountType, discountValue, onCredit, customer, payKey, fromQuote, savedAt: Date.now(),
     }))
-  }, [cart, notes, discountType, discountValue, onCredit, customer, payKey, fromQuote, user?.id])
+  }, [cart, notes, discountType, discountValue, onCredit, customer, payKey, fromQuote, user?.id, correction])
 
   const discardDraft = () => {
     if (user?.id) localStorage.removeItem(saleDraftKey(user.id))
@@ -812,6 +841,10 @@ export default function NewSalePage() {
 
   // Salir de la venta: si hay productos cargados, preguntar qué hacer con ella.
   const requestLeave = () => {
+    if (correction) {
+      if (!fixDirty || window.confirm(t('¿Salir sin guardar la corrección? La venta se queda como estaba.'))) navigate('/sales')
+      return
+    }
     if (cart.length > 0) setPendingLeave(true)
     else navigate('/sales')
   }
@@ -831,9 +864,9 @@ export default function NewSalePage() {
     setCart((prev) => [
       ...prev,
       {
-        product,
+        product: fixProducts[product.id] ?? product,
         quantity,
-        lotId: lotId !== undefined ? lotId : defaultLot(product),
+        lotId: lotId !== undefined ? lotId : defaultLot(fixProducts[product.id] ?? product),
         // Forma de venta (ciento, caja…): la cantidad y el precio de la línea van en esa forma. null = por unidad.
         saleUnitId,
         // Precio variable arranca vacío para forzar al cajero a definirlo
@@ -936,8 +969,9 @@ export default function NewSalePage() {
     (sum, i) => sum + round2(i.quantity * parseNumber(i.unitPrice)),
     0,
   ))
-  const numericDiscount = canApplyDiscount ? parseNumber(discountValue) : 0
-  const discountAmount  = !canApplyDiscount || numericDiscount <= 0
+  // Al corregir, el descuento que ya tenía la venta se respeta aunque quien corrige no pueda poner descuentos.
+  const numericDiscount = canApplyDiscount || correction ? parseNumber(discountValue) : 0
+  const discountAmount  = numericDiscount <= 0
     ? 0
     : discountType === 'PERCENTAGE'
       ? Math.min(subtotal, subtotal * Math.min(numericDiscount, 100) / 100)
@@ -973,6 +1007,30 @@ export default function NewSalePage() {
 
   const lotMissingItem = cart.find(lotMissing)
 
+  // ── Corregir venta: qué cambió y cuánto ───────────────────────────────────
+  const fixChanges = correction ? correctionChanges(fixing, cart, {
+    unitNameOf: (l) => unitNameOf(l, t('unidad')),
+    lotLabelOf: (l) => lotBuckets(l.product).find((b) => b.lotId === l.lotId)?.label ?? null,
+  }) : []
+  const fixDiscountChanged = !!correction && discountChanged(fixing, discountType, discountValue)
+  const fixDirty = fixChanges.length > 0 || fixDiscountChanged
+  const fixDiff = correction ? round2(total - Number(fixing.total)) : 0
+  const discountLabel = (type, value, amount) => (!(amount > 0) ? t('sin descuento')
+    : type === 'PERCENTAGE' ? `${Number(value)} % (−${formatAmount(amount)})` : `${t('Monto fijo')} −${formatAmount(amount)}`)
+  const saveCorrection = () => correctSale.mutate({
+    saleId: fixing.id,
+    data: {
+      items: correctionLines(cart, (l) => (markParams.length > 0 ? lineMarks(l, markParams) : undefined)),
+      ...(discountAmount > 0 && { discountType, discountValue: numericDiscount }),
+      expectedTotal: total,
+      currentTotal: Number(fixing.total),
+      ...(fixNotes.trim() && { notes: fixNotes.trim() }),
+      ...settlementPayload(fixing, fixDiff, diffMethod),
+    },
+  }, {
+    onSuccess: () => { toast.success(t('Venta corregida: ahora es de {total}', { total: formatAmount(total) })); navigate(`/sales?sale=${fixing.id}`) },
+  })
+
   const handleSubmit = async () => {
     if (cart.length === 0) return
     if (lotMissingItem) {
@@ -993,6 +1051,16 @@ export default function NewSalePage() {
     }
     if (fiadoCustomerNoCredit) {
       toast.error(t('El cliente no tiene crédito habilitado'))
+      return
+    }
+    if (correction) {
+      const gone = lineWithGoneUnit(cart)
+      if (gone) {
+        toast.error(t('«{name}»: esa forma de venta ya no existe. Elige otra.', { name: gone.product.name }))
+        return
+      }
+      correctSale.reset()
+      setConfirming(true)
       return
     }
     try {
@@ -1078,8 +1146,12 @@ export default function NewSalePage() {
             <ShoppingCart size={22} />
           </div>
           <div>
-            <h2 className="text-xl font-extrabold leading-tight text-gray-900 sm:text-2xl">{t('Nueva venta')}</h2>
-            <p className="hidden text-xs text-gray-400 sm:block">{t('Busca, agrega y cobra.')}</p>
+            <h2 className="text-xl font-extrabold leading-tight text-gray-900 sm:text-2xl" data-testid="sale-page-title">
+              {correction ? t('Corregir venta #{ref}', { ref: String(fixing.id).slice(0, 8) }) : t('Nueva venta')}
+            </h2>
+            <p className="hidden text-xs text-gray-400 sm:block">
+              {correction ? t('Cambia cantidades, precios o productos. Conserva su número y su fecha.') : t('Busca, agrega y cobra.')}
+            </p>
           </div>
         </div>
         {/* el formato del precio a la vista desde el primer producto (William, 16-sep:
@@ -1093,7 +1165,12 @@ export default function NewSalePage() {
             {t('Desde la cotización N.º {n}', { n: fromQuote.number })}
           </span>
         )}
-        <HelpDrawer title={t('Cómo registrar una venta')} autoOpenKey="eazystock_newsale_help_v2">
+        {correction?.check?.closedDay && (
+          <span className="rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700" data-testid="closed-day-chip">
+            {t('Venta de un día con caja cerrada')}
+          </span>
+        )}
+        {!correction && <HelpDrawer title={t('Cómo registrar una venta')} autoOpenKey="eazystock_newsale_help_v2">
           <p>{t('Vender toma')} <strong>{t('segundos')}</strong>: {t('busca, agrega y cobra.')}</p>
           <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
             <p className="font-semibold text-gray-800">{t('1️⃣ Busca o escanea el producto')}</p>
@@ -1128,7 +1205,7 @@ export default function NewSalePage() {
             <p className="mt-1">{t('Si el cliente aceptó una cotización, registra la venta aquí con los mismos productos y precios: la cotización no descuenta stock, la venta sí.')}</p>
           </div>
           <p className="text-xs text-gray-400">{t('Tip: la venta en curso se guarda sola — puedes ir a otra página y volver donde la dejaste. Al confirmar, el stock se descuenta automáticamente.')}</p>
-        </HelpDrawer>
+        </HelpDrawer>}
       </div>
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
@@ -1196,7 +1273,7 @@ export default function NewSalePage() {
           ) : (
             <div className="space-y-2.5">
               {searchResults.map((p) => (
-                <ProductCard key={p.id} product={p} inCart={cartIds.has(p.id)} onAdd={addToCart} query={debouncedSearch}
+                <ProductCard key={p.id} product={fixProducts[p.id] ?? p} inCart={cartIds.has(p.id)} onAdd={addToCart} query={debouncedSearch}
                   canEditPrices={canEditPrices} onSalePriceSaved={onSalePriceSaved} />
               ))}
               <LoadMoreRow search={productSearch} className="border-t-0" />
@@ -1273,7 +1350,7 @@ export default function NewSalePage() {
             />
           )}
 
-          {cart.length > 0 && (
+          {cart.length > 0 && !correction && (
             <CustomerSection
               customer={customer}
               onSelectCustomer={setCustomer}
@@ -1285,7 +1362,7 @@ export default function NewSalePage() {
           )}
 
           {/* ¿Cómo pagó? — no aplica al fiado (todavía no pagó) */}
-          {cart.length > 0 && !isFiado && (
+          {cart.length > 0 && !isFiado && !correction && (
             <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
               <h3 className="mb-2.5 text-sm font-bold text-gray-900">{t('¿Cómo pagó?')}</h3>
               {payMethods.length === 0 ? (
@@ -1315,13 +1392,13 @@ export default function NewSalePage() {
             </div>
           )}
 
-          <textarea
+          {!correction && <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder={t('Notas (opcional)...')}
             rows={2}
             className="w-full resize-none rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none placeholder-gray-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
-          />
+          />}
          </div>
 
           <div className="relative overflow-hidden rounded-2xl bg-blue-600 p-4 text-white shadow-md shadow-blue-600/30 sm:p-5 lg:flex-shrink-0" data-testid="sale-total">
@@ -1339,9 +1416,15 @@ export default function NewSalePage() {
               </div>
             )}
             <div className="relative mb-3">
-              <span className="text-xs font-semibold uppercase tracking-widest text-white/80">{t('Total a cobrar')}</span>
+              <span className="text-xs font-semibold uppercase tracking-widest text-white/80">{correction ? t('Total corregido') : t('Total a cobrar')}</span>
               <p className="text-3xl font-extrabold tracking-tight xl:text-4xl">{formatAmount(total)}</p>
-              {cart.length > 0 && (
+              {correction && (
+                <p className="text-xs font-semibold text-white/90" data-testid="fix-before-after">
+                  {t('Antes')} {formatAmount(fixing.total)}
+                  {fixDiff !== 0 && ` · ${t('Diferencia: {amount}', { amount: `${fixDiff > 0 ? '+' : '−'}${formatAmount(Math.abs(fixDiff))}` })}`}
+                </p>
+              )}
+              {cart.length > 0 && !correction && (
                 <p className="text-xs text-white/75">{t('{n} producto(s)', { n: cart.length })}{isFiado ? ` · ${t('al fiado')}` : chosenMethod ? ` · ${t(chosenMethod.name)}` : ''}</p>
               )}
             </div>
@@ -1364,13 +1447,16 @@ export default function NewSalePage() {
             )}
             <button
               onClick={handleSubmit}
-              disabled={cart.length === 0 || createSale.isPending || !!lotMissingItem || hasVariableWithoutPrice || !!invalidQtyItem}
+              disabled={cart.length === 0 || createSale.isPending || !!lotMissingItem || hasVariableWithoutPrice || !!invalidQtyItem || (!!correction && !fixDirty)}
+              data-testid="confirm-sale"
               className="relative flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3.5 text-base font-extrabold text-blue-700 shadow-sm transition-all hover:bg-blue-50 active:scale-[0.98] disabled:opacity-60"
             >
               {createSale.isPending && <Loader2 size={14} className="animate-spin" />}
-              {createSale.isPending
-                ? t('Registrando...')
-                : isFiado ? t('Confirmar venta al fiado') : t('Confirmar venta')}
+              {correction
+                ? (fixDirty ? t('Revisar y guardar') : t('Aún no cambiaste nada'))
+                : createSale.isPending
+                  ? t('Registrando...')
+                  : isFiado ? t('Confirmar venta al fiado') : t('Confirmar venta')}
             </button>
           </div>
         </div>
@@ -1392,16 +1478,37 @@ export default function NewSalePage() {
             </div>
             <button
               onClick={handleSubmit}
-              disabled={createSale.isPending || !!lotMissingItem || hasVariableWithoutPrice || !!invalidQtyItem}
+              disabled={createSale.isPending || !!lotMissingItem || hasVariableWithoutPrice || !!invalidQtyItem || (!!correction && !fixDirty)}
               className="flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-blue-700 shadow-sm transition-all hover:bg-blue-50 active:scale-[0.98] disabled:opacity-60"
             >
               {createSale.isPending && <Loader2 size={13} className="animate-spin" />}
-              {createSale.isPending
-                ? t('Registrando...')
-                : isFiado ? t('Confirmar venta al fiado') : t('Confirmar venta')}
+              {correction
+                ? t('Revisar y guardar')
+                : createSale.isPending
+                  ? t('Registrando...')
+                  : isFiado ? t('Confirmar venta al fiado') : t('Confirmar venta')}
             </button>
           </div>
         </div>
+      )}
+
+      {confirming && correction && (
+        <CorrectionConfirmModal
+          sale={fixing}
+          check={correction.check}
+          changes={fixChanges}
+          discountNote={fixDiscountChanged
+            ? `${t('Descuento')}: ${discountLabel(fixing.discountType, fixing.discountValue, Number(fixing.discountAmount))} → ${discountLabel(discountType, numericDiscount, discountAmount)}`
+            : null}
+          totalAfter={total}
+          method={diffMethod}
+          notes={fixNotes}
+          setNotes={setFixNotes}
+          pending={correctSale.isPending}
+          error={correctSale.isError ? (correctSale.error?.response?.data?.message ?? t('No pudimos guardar la corrección')) : null}
+          onConfirm={saveCorrection}
+          onClose={() => setConfirming(false)}
+        />
       )}
 
 

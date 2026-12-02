@@ -23,5 +23,10 @@ export const salesApi = {
   // Comisión socio (API 1.33.0): lo vendido con un Sí/No «de cada venta» en un período, y marcar/desmarcar una línea después.
   // params: { from?, to?, employeeId?, businessId? } → { salesCount, linesCount, grossAmount, discountAmount, returnedAmount, netAmount, products: [...] }
   markSummary: (parameterId, params) => api.get(`/sales/marks/${parameterId}/summary`, { params }),
+  // Corregir una venta ya hecha (API 1.35.0): ¿se puede?, el historial, solo el descuento, o las líneas enteras.
+  correctionCheck: (saleId) => api.get(`/sales/${saleId}/correction-check`),
+  corrections: (saleId) => api.get(`/sales/${saleId}/corrections`),
+  correctDiscount: (saleId, data) => api.put(`/sales/${saleId}/discount`, data),
+  correctLines: (saleId, data) => api.put(`/sales/${saleId}/correction`, data),
   setItemMark: (saleId, itemId, parameterId, on) => api.put(`/sales/${saleId}/items/${itemId}/marks/${parameterId}`, null, { params: { on } }),
 }

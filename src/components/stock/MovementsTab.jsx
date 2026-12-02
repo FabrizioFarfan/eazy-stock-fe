@@ -28,6 +28,7 @@ const TYPE_CONFIG = {
   ADJUSTMENT:     { label: 'Ajuste',     cls: 'bg-amber-50 text-amber-700 ring-1 ring-amber-100' },
   RETURN:         { label: 'Devolución', cls: 'bg-purple-50 text-purple-700 ring-1 ring-purple-100' },
   SUPPLIER_RETURN: { label: 'Devuelto a proveedor', cls: 'bg-rose-50 text-rose-700 ring-1 ring-rose-100' },
+  SALE_CORRECTION: { label: 'Corrección de venta', cls: 'bg-orange-50 text-orange-700 ring-1 ring-orange-100' },
 }
 
 function QuantityCell({ type, quantity, stockBefore, stockAfter }) {
@@ -318,6 +319,8 @@ function ProductHistoryHeader({ product, from, to, onShowDetail }) {
     ...(qty('SUPPLIER_RETURN') > 0
       ? [{ label: 'A proveedor', value: `-${fmtQty(qty('SUPPLIER_RETURN'))}`, cls: 'text-rose-600' }] : []),
     { label: 'Ajustes',    value: `${adj > 0 ? '+' : ''}${fmtQty(adj)}`, cls: 'text-amber-600' },
+    ...(qty('SALE_CORRECTION') !== 0
+      ? [{ label: 'Ventas corregidas', value: `${qty('SALE_CORRECTION') > 0 ? '+' : ''}${fmtQty(qty('SALE_CORRECTION'))}`, cls: 'text-orange-600' }] : []),
   ]
   return (
     <div className="rounded-2xl border border-blue-100 bg-blue-50/40 px-4 py-3.5 sm:px-5">
@@ -451,6 +454,7 @@ export default function MovementsTab({ productId = null, productHint = null, onP
           <option value="ADJUSTMENT">{t('Ajustes')}</option>
           <option value="RETURN">{t('Devoluciones')}</option>
           <option value="SUPPLIER_RETURN">{t('Devuelto a proveedor')}</option>
+          <option value="SALE_CORRECTION">{t('Correcciones de venta')}</option>
           <option value="COBRO">{t('Cobros de fiado')}</option>
           {isOwner && <option value="PAGO">{t('Pagos a proveedor')}</option>}
         </select>

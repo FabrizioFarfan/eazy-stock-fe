@@ -49,6 +49,7 @@ const PERMISSION_META = [
   { key: 'canReceiveMerchandise',  label: 'Recibir mercadería' },
   { key: 'canRegisterSale',        label: 'Registrar ventas' },
   { key: 'canCancelSale',          label: 'Cancelar ventas' },
+  { key: 'canCorrectSale',         label: 'Corregir sus ventas del día (descuento, cantidades, precios)' },
   { key: 'canApplyDiscount',       label: 'Aplicar descuentos' },
   { key: 'canEditPrices',          label: 'Cambiar precios de venta' },
   { key: 'canViewReports',         label: 'Ver reportes' },

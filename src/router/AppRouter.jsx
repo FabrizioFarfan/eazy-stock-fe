@@ -40,6 +40,7 @@ import ReceiptPhotoPage from '../pages/ReceiptPhotoPage'
 import ProductExportPage from '../pages/ProductExportPage'
 import SalesPage      from '../pages/SalesPage'
 import NewSalePage    from '../pages/NewSalePage'
+import CorrectSalePage from '../pages/CorrectSalePage'
 import QuotePage      from '../pages/QuotePage'
 import QuotesHistoryPage from '../pages/QuotesHistoryPage'
 import NotificationsPage from '../pages/NotificationsPage'
@@ -144,6 +145,9 @@ export default function AppRouter() {
       } />
       <Route path="/sales/new" element={
         <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><NewSalePage /></ProtectedRoute>
+      } />
+      <Route path="/sales/:id/corregir" element={
+        <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><CorrectSalePage /></ProtectedRoute>
       } />
       <Route path="/notificaciones" element={
         <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><NotificationsPage /></ProtectedRoute>

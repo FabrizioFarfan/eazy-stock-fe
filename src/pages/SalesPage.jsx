@@ -187,6 +187,13 @@ function SaleBadges({ sale }) {
             : `-${formatCurrency(sale.discountAmount)}`}
         </span>
       )}
+      {/* Corregida después de hecha (2-dic-2026): el detalle dice qué cambió, quién y cuándo. */}
+      {sale.correctedAt && (
+        <span title={t('Esta venta se corrigió después de hecha. Ábrela para ver qué cambió.')} data-testid="corrected-bubble"
+          className="inline-flex items-center gap-0.5 rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-orange-700">
+          {t('Corregida')}
+        </span>
+      )}
       {/* Burbuja de devolución (William): saber que la venta se anuló sin abrir el detalle */}
       {sale.returnedAmount > 0 && (
         <span
@@ -391,6 +398,10 @@ export default function SalesPage() {
             <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
               <p className="font-semibold text-gray-800">{t('↩️ Devoluciones desde el detalle')}</p>
               <p className="mt-1">{t('Con el permiso de anular ventas, pulsa «Registrar devolución», indica cuánto devuelve cada producto y confirma. El stock se repone solo y, si fue al fiado, la deuda del cliente baja.')}</p>
+            </div>
+            <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
+              <p className="font-semibold text-gray-800">{t('✏️ ¿Te equivocaste al vender? Corrige la venta')}</p>
+              <p className="mt-1">{t('Abre la venta. Con «Editar descuento» cambias el descuento (de porcentaje a monto fijo, o su valor) sin tocar el stock. Con «Corregir venta» cambias cantidades, precios o productos: el stock se ajusta solo y, antes de guardar, ves cuánto era, cuánto queda y si hay que devolver o cobrar la diferencia (al fiado, se ajusta la deuda). La venta conserva su número y su fecha y queda marcada «Corregida» con el historial de cambios. El dueño puede siempre; el vendedor, solo sus ventas del día y si tiene el permiso en Empleados. Una venta con devoluciones ya no se corrige.')}</p>
             </div>
             <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
               <p className="font-semibold text-gray-800">{t('🟣 Burbuja «Devuelto / Dev. parcial»')}</p>

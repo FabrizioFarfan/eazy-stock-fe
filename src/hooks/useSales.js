@@ -85,3 +85,46 @@ export function useSetSaleItemMark() {
     },
   })
 }
+
+// ── Corregir una venta ya hecha (William, 2-dic-2026) ────────────────────────
+
+/** ¿Puede quien mira corregir esta venta? { allowed, reason, message, canEditDiscount, closedDay, onCredit, customerDebt } */
+export function useSaleCorrectionCheck(saleId, options = {}) {
+  return useQuery({
+    queryKey: [SALES_KEY, saleId, 'correction-check'],
+    queryFn: () => salesApi.correctionCheck(saleId).then((r) => r.data.data),
+    enabled: !!saleId,
+    ...options,
+  })
+}
+
+/** Historial de correcciones (antes y después, quién y cuándo), la más reciente primero. */
+export function useSaleCorrections(saleId, options = {}) {
+  return useQuery({
+    queryKey: [SALES_KEY, saleId, 'corrections'],
+    queryFn: () => salesApi.corrections(saleId).then((r) => r.data.data),
+    enabled: !!saleId,
+    ...options,
+  })
+}
+
+function useCorrection(call) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ saleId, data }) => call(saleId, data).then((r) => r.data.data),
+    onSuccess: (data, vars) => {
+      qc.setQueryData(['sales', 'detail', vars.saleId], data)
+      qc.invalidateQueries({ queryKey: [SALES_KEY] })
+      qc.invalidateQueries({ queryKey: [PRODUCTS_KEY] })       // el stock se mueve
+      qc.invalidateQueries({ queryKey: ['reports'] })
+      qc.invalidateQueries({ queryKey: ['customers'] })        // la deuda puede cambiar
+      qc.invalidateQueries({ queryKey: ['customer-sales'] })
+      qc.invalidateQueries({ queryKey: ['stock'] })
+      qc.invalidateQueries({ queryKey: ['movements'] })
+      qc.invalidateQueries({ queryKey: ['quotes'] })           // la cotización ligada se rehace
+    },
+  })
+}
+
+export const useCorrectSaleDiscount = () => useCorrection(salesApi.correctDiscount)
+export const useCorrectSaleLines = () => useCorrection(salesApi.correctLines)

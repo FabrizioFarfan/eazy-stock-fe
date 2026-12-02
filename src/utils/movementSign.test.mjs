@@ -33,3 +33,9 @@ test('cero o basura no rompen', () => {
   assert.equal(signedQuantityLabel('SALE', undefined), '0')
   assert.equal(movementDirection('ADJUSTMENT', 0), 'same')
 })
+
+test('una corrección de venta lleva su propio signo: + volvió al stock, − salió más', () => {
+  assert.equal(signedQuantityLabel('SALE_CORRECTION', 2), '+2')
+  assert.equal(signedQuantityLabel('SALE_CORRECTION', -1), '−1')
+  assert.equal(movementDirection('SALE_CORRECTION', -1), 'down')
+})

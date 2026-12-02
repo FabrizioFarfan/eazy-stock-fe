@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
-import { X, Tag, Undo2, Loader2, ShoppingCart, User, UserRound, Wallet, CheckCircle2, UserPlus, TrendingDown, FileText } from 'lucide-react'
+import { X, Tag, Undo2, Loader2, ShoppingCart, User, UserRound, Wallet, CheckCircle2, UserPlus, TrendingDown, FileText, PencilLine } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useSaleDetail } from '../../hooks/useReports'
-import { useSaleReturns, useCreateSaleReturn, useAssignSaleCustomer, useSetSaleItemMark } from '../../hooks/useSales'
+import { useSaleReturns, useCreateSaleReturn, useAssignSaleCustomer, useSetSaleItemMark, useSaleCorrectionCheck } from '../../hooks/useSales'
+import { EditDiscountModal, CorrectionHistory } from '../sales/SaleCorrection'
 import { useParameters } from '../../hooks/useParameters'
 import { adminBizParam } from '../../utils/adminBiz'
 import { perSaleParams } from '../../utils/saleMarks'
@@ -67,6 +69,12 @@ export default function SaleDetailModal({ saleId, onClose }) {
       : t('«{name}»: No en {product}', { name: p.name, product: item.productName })),
     onError: (err) => toast.error(err?.response?.data?.message ?? t('No pudimos cambiar la marca')),
   })
+
+  // Corregir la venta después de hecha (William, 2-dic-2026): el descuento aquí mismo; las líneas, en la pantalla de venta.
+  const navigate = useNavigate()
+  const { data: check } = useSaleCorrectionCheck(saleId, { enabled: !!sale && user?.role !== 'SUPER_ADMIN' })
+  const canCorrect = !!check?.allowed
+  const [editingDiscount, setEditingDiscount] = useState(false)
 
   const [returnMode, setReturnMode] = useState(false)
   const [returnQty, setReturnQty] = useState({})   // { saleItemId: "1.5" }
@@ -185,7 +193,15 @@ export default function SaleDetailModal({ saleId, onClose }) {
             <div>
               <h3 className="font-bold leading-tight text-gray-900">{t('Detalle de venta')}</h3>
               {sale && (
-                <p className="mt-0.5 text-xs text-gray-400">{formatDateFull(sale.createdAt)}</p>
+                <p className="mt-0.5 text-xs text-gray-400">
+                  {formatDateFull(sale.createdAt)}
+                  {sale.correctedAt && (
+                    <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-bold text-orange-700" data-testid="sale-corrected-badge"
+                      title={t('Corregida el {date}', { date: formatDateFull(sale.correctedAt) })}>
+                      <PencilLine size={10} /> {t('Corregida')}
+                    </span>
+                  )}
+                </p>
               )}
             </div>
           </div>
@@ -411,6 +427,8 @@ export default function SaleDetailModal({ saleId, onClose }) {
                 </div>
               )}
 
+              {sale?.correctedAt && !returnMode && <CorrectionHistory saleId={saleId} />}
+
               {/* Devoluciones previas */}
               {returns.length > 0 && !returnMode && (
                 <div className="mt-5 rounded-xl border border-purple-100 bg-purple-50/50 px-4 py-3">
@@ -447,7 +465,15 @@ export default function SaleDetailModal({ saleId, onClose }) {
                   <span>
                     {t('Descuento')}{sale.discountType === 'PERCENTAGE' ? ` (${sale.discountValue}%)` : ''}
                   </span>
-                  <span>−{formatAmount(sale.discountAmount)}</span>
+                  <span className="flex items-center gap-2">
+                    {canCorrect && check.canEditDiscount && !returnMode && (
+                      <button type="button" onClick={() => setEditingDiscount(true)} data-testid="edit-discount"
+                        className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-white px-2 py-0.5 text-xs font-semibold text-orange-700 hover:bg-orange-50">
+                        <PencilLine size={11} /> {t('Editar descuento')}
+                      </button>
+                    )}
+                    −{formatAmount(sale.discountAmount)}
+                  </span>
                 </div>
                 <div className="my-1.5 border-t border-gray-200" />
               </>
@@ -507,6 +533,25 @@ export default function SaleDetailModal({ saleId, onClose }) {
                 )}
               </div>
             )}
+
+            {!returnMode && canCorrect && (
+              <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end" data-testid="correct-actions">
+                {check.canEditDiscount && !hasDiscount && (
+                  <button type="button" onClick={() => setEditingDiscount(true)} data-testid="add-discount"
+                    className="flex items-center justify-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2 text-sm font-semibold text-orange-700 hover:bg-orange-50 transition-colors">
+                    <Tag size={14} /> {t('Poner descuento')}
+                  </button>
+                )}
+                <button type="button" onClick={() => { onClose(); navigate(`/sales/${saleId}/corregir`) }} data-testid="correct-sale"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 hover:bg-orange-100 transition-colors">
+                  <PencilLine size={14} /> {t('Corregir venta')}
+                </button>
+              </div>
+            )}
+            {!returnMode && check && !check.allowed && check.reason !== 'NO_PERMISSION' && (
+              <p className="pt-1 text-right text-xs text-gray-400" data-testid="correct-blocked">{t(check.message)}</p>
+            )}
+            {editingDiscount && sale && <EditDiscountModal sale={sale} check={check} onClose={() => setEditingDiscount(false)} />}
 
             {can('canCancelSale') && anythingReturnable && (
               <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">

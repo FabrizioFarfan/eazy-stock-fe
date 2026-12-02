@@ -3,6 +3,15 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.49.0 — 2026-12-02 (William: corregir una venta ya hecha)
+
+- **Detalle de venta › «Editar descuento»**: junto a la línea del descuento (o «Poner descuento» si no tenía). Se elige Monto fijo o Porcentaje y el valor, se ve el total nuevo antes de guardar y, si cambia, cómo se arregla la diferencia. No toca el stock. Es el caso de William: puso 0.6 % queriendo S/ 0.60.
+- **Detalle de venta › «Corregir venta»**: abre la venta en las mismas pantallas de Nueva venta (`/sales/:id/corregir`): cantidades, precios, quitar o añadir productos, formas de venta y grupos. Los topes de cantidad cuentan lo que hay hoy más lo que la venta ya se llevó. Antes de guardar, un resumen dice qué se quita, qué se añade y qué cambia, «Antes → Ahora» con la diferencia, y pregunta por dónde se devuelve o con qué se cobra (al fiado, cuánto sube o baja la deuda). Una venta de otro día avisa que la caja de ese día ya está cerrada.
+- La venta conserva su número y su fecha y queda marcada **«Corregida»** (burbuja en la lista de Ventas y en el detalle) con el **historial de cambios**: quién, cuándo, antes y después.
+- **Stock › Movimientos**: tipo nuevo «Corrección de venta», con su signo y su color, y su filtro.
+- **Empleados**: permiso nuevo «Corregir sus ventas del día», apagado de serie. El dueño puede siempre; el vendedor, solo sus ventas y solo el mismo día.
+- Ayuda de Ventas al día; diccionario `i18n/dict/saleCorrection.js` (en/it); `utils/saleCorrection.js` con 7 tests (289 en total). API 1.35.0.
+
 ## 1.48.0 — 2026-12-01 (William: eliminar clientes, con todas las precauciones)
 
 - **Clientes**: «Eliminar cliente» en el ⋯ de cada fila y en la ficha (solo dueño o quien gestiona clientes). El modal pregunta antes a la API qué pasa: sin historial se elimina; con ventas, cotizaciones o pagos se elimina y explica que el historial se conserva; con deuda queda bloqueado y ofrece «Registrar pago», «Ver estado de cuenta» o, solo el dueño, «Perdonar la deuda y eliminar» escribiendo el nombre.
