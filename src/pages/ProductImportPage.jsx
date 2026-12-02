@@ -30,6 +30,9 @@ const FIELD_OPTIONS = [
   { value: 'purchasePrice',label: 'Costo de compra' },
   { value: 'currentStock', label: 'Stock actual' },
   { value: 'supplierName', label: 'Proveedor' },
+  { value: 'minStock',     label: 'Stock mínimo (para avisarte cuando falte)' },
+  { value: 'unit',         label: 'Unidad (pza, kg, L, caja…)' },
+  { value: 'categoryName', label: 'Categoría (o sistema, familia, rubro)' },
 ]
 
 // Nombres legibles para los mensajes de validación (no mostrar las claves crudas).
@@ -42,6 +45,9 @@ const FIELD_LABELS = {
   purchasePrice:'Costo de compra',
   currentStock: 'Stock actual',
   supplierName: 'Proveedor',
+  minStock:     'Stock mínimo',
+  unit:         'Unidad',
+  categoryName: 'Categoría',
 }
 
 // Solo el nombre es obligatorio: el SKU se autogenera si el archivo no lo trae.
@@ -87,15 +93,19 @@ function UploadStep({ onUploaded }) {
   const inputRef = useRef(null)
   const [dragOver, setDragOver] = useState(false)
   const [uploading, setUploading] = useState(false)
+  // Archivo que el importador no lee (PDF, .xls viejo, foto…): se explica qué hacer en vez de un
+  // aviso que desaparece (2-dic-2026: un cliente soltó el PDF de su lista y solo vio «no soportado»).
+  const [rejected, setRejected] = useState(null)
 
   const handleFile = async (file) => {
     if (!file) return
     const isXlsx = file.name.toLowerCase().endsWith('.xlsx')
     const isCsv  = file.name.toLowerCase().endsWith('.csv')
     if (!isXlsx && !isCsv) {
-      toast.error(t('Formato no soportado. Usa .xlsx o .csv.'))
+      setRejected({ name: file.name, kind: unsupportedKind(file.name) })
       return
     }
+    setRejected(null)
     if (file.size > 10 * 1024 * 1024) {
       toast.error(t('Archivo muy grande (máx 10MB).'))
       return
@@ -139,7 +149,7 @@ function UploadStep({ onUploaded }) {
         <input
           ref={inputRef}
           type="file"
-          accept=".xlsx,.csv"
+          accept=".xlsx,.csv,.xls,.pdf"
           className="hidden"
           onChange={(e) => handleFile(e.target.files?.[0])}
         />
@@ -154,7 +164,76 @@ function UploadStep({ onUploaded }) {
         </button>
       </div>
 
+      {rejected && <UnsupportedFileNotice file={rejected} onClose={() => setRejected(null)} />}
+
       <FirstImportHelp />
+    </div>
+  )
+}
+
+/** pdf | xls | other — de la extensión del archivo que no se pudo leer. */
+function unsupportedKind(fileName) {
+  const lower = String(fileName || '').toLowerCase()
+  if (lower.endsWith('.pdf')) return 'pdf'
+  if (lower.endsWith('.xls') || lower.endsWith('.ods') || lower.endsWith('.numbers')) return 'xls'
+  return 'other'
+}
+
+function UnsupportedFileNotice({ file, onClose }) {
+  const t = useT()
+  const { user } = useAuth()
+  const waMessage = t('Hola, soy {nombre} de {negocio}. Quiero que me ayuden a cargar mi inventario en Eazy Stock. Les mando lo que tengo:', {
+    nombre: user?.name || '—',
+    negocio: user?.businessName || '—',
+  })
+  const waHref = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(waMessage)}`
+  const title = file.kind === 'pdf'
+    ? 'Tu lista está en PDF: aquí entra en Excel o CSV'
+    : file.kind === 'xls'
+      ? 'Ese formato de hoja de cálculo no se puede leer: guárdalo como .xlsx'
+      : 'Ese archivo no se puede leer: aquí entra un Excel (.xlsx) o un CSV'
+  const steps = file.kind === 'pdf'
+    ? [
+      'Si la lista la hiciste en Excel, ábrela ahí y sube ese archivo (.xlsx), no el PDF.',
+      'No hacen falta precios ni proveedor: con el nombre basta. Si trae existencia, stock mínimo, unidad o categoría, también entran.',
+      'Si solo tienes el PDF, mándanoslo y lo cargamos nosotros en tu cuenta.',
+    ]
+    : file.kind === 'xls'
+      ? [
+        'Ábrelo en Excel o en Google Sheets y usa «Guardar como» o «Descargar» en formato Excel (.xlsx).',
+        'Si no puedes convertirlo, mándanoslo y lo cargamos nosotros en tu cuenta.',
+      ]
+      : [
+        'Sube la lista como Excel (.xlsx) o CSV.',
+        'Si la tienes en fotos, en papel o en otro formato, mándanosla y la cargamos nosotros en tu cuenta.',
+      ]
+  return (
+    <div role="alert" className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+      <div className="flex items-start gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100">
+          <AlertTriangle size={18} className="text-amber-700" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-sm font-bold text-gray-900">{t(title)}</h3>
+          <p className="mt-0.5 truncate text-xs text-gray-500">{file.name}</p>
+          <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-gray-700">
+            {steps.map((line) => <li key={line}>{t(line)}</li>)}
+          </ul>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
+            >
+              <MessageCircle size={14} /> {t('Enviar por WhatsApp')}
+            </a>
+            <button type="button" onClick={onClose} className="text-xs font-medium text-gray-600 hover:text-gray-900">
+              {t('Entendido')}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -632,7 +711,15 @@ function PreviewStep({ jobId, onExecute, onBack }) {
                 rows.map((r) => (
                   <tr key={r.rowNumber} className={`border-b border-gray-50 ${COLOR_BY_CLASS[r.classification] ?? ''}`}>
                     <td className="px-3 py-2 font-mono text-xs text-gray-500">{r.rowNumber}</td>
-                    <td className="max-w-[220px] truncate px-3 py-2 font-medium text-gray-900">{r.name || '—'}</td>
+                    <td className="max-w-[260px] px-3 py-2 font-medium text-gray-900">
+                      <div className="truncate">{r.name || '—'}</div>
+                      {(r.unit || r.categoryName || r.minStock != null) && (
+                        <div className="truncate text-[11px] font-normal text-gray-500">
+                          {[r.unit, r.minStock != null ? `${t('Stock mínimo')}: ${r.minStock}` : null, r.categoryName]
+                            .filter(Boolean).join(' · ')}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-3 py-2 font-mono text-xs text-gray-700">{r.sku || '—'}</td>
                     <td className="px-3 py-2 text-right text-gray-700">
                       {r.priceIsVariable ? (

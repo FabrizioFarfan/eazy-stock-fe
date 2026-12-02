@@ -3,6 +3,12 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.50.0 — 2026-12-02 (importar: stock mínimo, unidad y categoría; qué hacer si la lista está en PDF)
+
+- **Importar productos › Mapear columnas**: tres campos nuevos, «Stock mínimo», «Unidad» y «Categoría» (o sistema, familia, rubro). Se reconocen solos por el encabezado y en «Revisar» salen debajo del nombre de cada fila. Sirve para listas de almacén (refacciones, repuestos) que no traen precios ni proveedor.
+- **Si sueltas un PDF** (o un .xls viejo, una foto…): en vez de un aviso que desaparecía («Formato no soportado») queda una tarjeta que explica qué hacer: subir el Excel original, que no hacen falta precios ni proveedor, y el botón de WhatsApp para que lo carguemos nosotros. El selector de archivos ahora deja elegir el PDF para poder explicarlo.
+- Textos en es/en/it (`i18n/dict/imports3.js`).
+
 ## 1.49.0 — 2026-12-02 (William: corregir una venta ya hecha)
 
 - **Detalle de venta › «Editar descuento»**: junto a la línea del descuento (o «Poner descuento» si no tenía). Se elige Monto fijo o Porcentaje y el valor, se ve el total nuevo antes de guardar y, si cambia, cómo se arregla la diferencia. No toca el stock. Es el caso de William: puso 0.6 % queriendo S/ 0.60.
