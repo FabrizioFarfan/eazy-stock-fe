@@ -179,6 +179,9 @@ export default function ReceiptsTab({ initialPending = false, initialReceiptId =
                             {r.paymentMode === 'CREDIT' ? t('Crédito') : t('Contado')}
                           </span>
                         )}
+{r.withInvoice && (
+                          <span className="inline-flex rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-700">{t('Con factura')}</span>
+                        )}
                         <span className="text-[11px] text-gray-500">{t('{n} productos', { n: r.movements?.length ?? 0 })}</span>
                         {isRepeated(r) && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase text-red-700">
@@ -278,6 +281,9 @@ export default function ReceiptsTab({ initialPending = false, initialReceiptId =
                           {r.paymentMode === 'CREDIT' ? t('Crédito') : t('Contado')}
                         </span>
                       ) : <span className="text-xs text-gray-400">{t('Registrada')}</span>}
+                      {r.withInvoice && (
+                        <span className="ml-1 inline-flex rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-700">{t('Con factura')}</span>
+                      )}
                     </td>
                     {!hidesCost && <td className="px-4 py-3.5 text-right font-bold text-gray-900">
                       {r.costPending ? <span className="font-normal text-gray-400">—</span> : formatPrice(r.returns?.length ? r.netAmount : r.totalAmount)}

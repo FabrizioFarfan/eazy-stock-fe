@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { X, Truck, Loader2, FileText, Pencil, Trash2, AlertTriangle, ArrowRight, Check, Undo2, SlidersHorizontal, CalendarClock } from 'lucide-react'
+import { X, Truck, Loader2, FileText, Pencil, Trash2, AlertTriangle, ArrowRight, Check, Undo2, SlidersHorizontal, CalendarClock, FileCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../../context/AuthContext'
 import {
   useReceiptDetail, useReferenceCheck, useUpdateReceiptReference,
-  useAnnulReceiptPreview, useAnnulReceipt,
+  useAnnulReceiptPreview, useAnnulReceipt, useSetReceiptInvoice,
 } from '../../hooks/useReceipts'
 import ReferenceCheckHint from './ReferenceCheckHint'
 import ReceiptReturnPanel from './ReceiptReturnPanel'
@@ -50,6 +50,19 @@ export default function ReceiptDetailModal({ receiptId, onClose }) {
   const [editingParams, setEditingParams] = useState(false)
   const [lotFor, setLotFor] = useState(null)
   const [editingExpiry, setEditingExpiry] = useState(false)
+
+  // ── Con factura / sin factura (solo el dueño) ──
+  const setInvoice = useSetReceiptInvoice()
+  const toggleInvoice = async () => {
+    const next = !receipt.withInvoice
+    if (!next && !window.confirm(t('¿Quitar la factura de esta recepción? Lo que entró con ella dejará de contar como stock con factura.'))) return
+    try {
+      await setInvoice.mutateAsync({ id: receiptId, supplierId: receipt.supplierId, withInvoice: next })
+      toast.success(next ? t('Recepción marcada con factura: lo recibido ya cuenta como stock con factura') : t('Recepción marcada sin factura'))
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    }
+  }
 
   // ── Cambiar número ──
   const [editingRef, setEditingRef] = useState(false)
@@ -225,6 +238,9 @@ export default function ReceiptDetailModal({ receiptId, onClose }) {
                   <Truck size={16} className="text-blue-600" />
                   <span className="text-base font-semibold text-gray-900">{receipt.supplierName}</span>
                 </div>
+                {receipt.withInvoice && (
+                  <span className="inline-flex rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-bold text-sky-700" data-testid="receipt-invoice-chip">{t('Con factura')}</span>
+                )}
                 {!pending && receipt.paymentMode && (
                   <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
                     receipt.paymentMode === 'CREDIT'
@@ -338,6 +354,13 @@ export default function ReceiptDetailModal({ receiptId, onClose }) {
                 <button type="button" onClick={() => setEditingExpiry(true)} data-testid="receipt-expiry-open"
                   className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
                   <CalendarClock size={15} /> {(receipt.movements ?? []).some((m) => m.expirationDate) ? t('Cambiar fechas de vencimiento') : t('Poner fechas de vencimiento')}
+                </button>
+              )}
+
+              {isOwner && (
+                <button type="button" onClick={toggleInvoice} disabled={setInvoice.isPending} data-testid="receipt-invoice-toggle"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60">
+                  <FileCheck size={15} /> {receipt.withInvoice ? t('Esta compra NO vino con factura') : t('Esta compra vino con factura')}
                 </button>
               )}
 

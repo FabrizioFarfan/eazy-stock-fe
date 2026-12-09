@@ -16,6 +16,8 @@ export const receiptsApi = {
   markLot:          (id, data)            => api.put(`/receipts/${id}/lots`, data),
   // Vencimiento de las líneas. body: { items: [{ productId, expirationDate|null, updateProduct }] }
   updateExpiry:     (id, items)           => api.put(`/receipts/${id}/expiry`, { items }),
+  // Marcar o desmarcar una recepción ya registrada como «con factura» (API 1.38.0)
+  setInvoice:      (id, withInvoice)     => api.put(`/receipts/${id}/invoice`, { withInvoice }),
   returnItems:     (id, data)            => api.post(`/receipts/${id}/returns`, data),
   // Entrada simple del vendedor (sin precios). body: { supplierId, items: [{ productId, quantity }], referenceDocument, notes }
   createSimple:    (data)                => api.post('/receipts/simple', data),

@@ -55,6 +55,10 @@ import { taxIdLabel } from '../../utils/taxIdText'
  * stock sube al momento y la recepción queda «sin costo» hasta que el dueño la
  * completa desde su detalle.
  */
+function readInvoicePref(key) {
+  try { return localStorage.getItem(key) === '1' } catch { return false }
+}
+
 export default function SupplierReceiptModal({ onClose, initialSupplier = null, initialProduct = null, simple = false, fromPhotos = false }) {
   const t = useT()
   const createReceipt = useCreateSupplierReceipt()
@@ -165,6 +169,14 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
   const [totalTouched, setTotalTouched]             = useState(draft?.totalTouched ?? false)
   const [referenceDocument, setReferenceDocument]   = useState(draft?.referenceDocument ?? '')
   const [notes, setNotes]                           = useState(draft?.notes ?? '')
+  // Con factura (William, 9-dic-2026): lo recibido suma al stock con factura. Se recuerda la última elección del
+  // negocio: quien casi siempre compra con factura no la marca cada vez.
+  const invoicePrefKey = `eazystock_receipt_with_invoice_${user?.businessId ?? 'global'}`
+  const [withInvoice, setWithInvoice] = useState(draft?.withInvoice ?? readInvoicePref(invoicePrefKey))
+  const chooseWithInvoice = (on) => {
+    setWithInvoice(on)
+    try { localStorage.setItem(invoicePrefKey, on ? '1' : '0') } catch { /* best-effort */ }
+  }
   const [error, setError]                           = useState(null)
   // Factura / guía unívoca por proveedor (pedido de William): se chequea en vivo.
   const refCheck = useReferenceCheck(supplier?.id, referenceDocument)
@@ -177,11 +189,11 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
         localStorage.removeItem(draftKey)
       } else {
         localStorage.setItem(draftKey, JSON.stringify({
-          supplier, items, paymentMode, totalAmount, totalTouched, referenceDocument, notes,
+          supplier, items, paymentMode, totalAmount, totalTouched, referenceDocument, notes, withInvoice,
         }))
       }
     } catch { /* localStorage lleno o bloqueado: el borrador es best-effort */ }
-  }, [supplier, items, paymentMode, totalAmount, totalTouched, referenceDocument, notes, draftKey])
+  }, [supplier, items, paymentMode, totalAmount, totalTouched, referenceDocument, notes, withInvoice, draftKey])
 
   const startFresh = () => {
     setSupplier(null); setItems([]); setPaymentMode('CASH'); setTotalAmount(null)
@@ -359,6 +371,7 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
           items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity, ...expiryFields(i.product, i.expiry, i.expiryChoice) })),
           referenceDocument: referenceDocument.trim() || null,
           notes:             notes.trim() || null,
+          withInvoice,
         })
         try { localStorage.removeItem(draftKey) } catch {}
         toast.success(t('Mercadería anotada — el stock ya subió. El dueño pondrá el costo.'))
@@ -416,6 +429,7 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
           paymentMode,
           referenceDocument: referenceDocument.trim() || null,
           notes:             notes.trim() || null,
+          withInvoice,
         },
       })
       try { localStorage.removeItem(draftKey) } catch {}
@@ -893,6 +907,14 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
                 aria-invalid={refDuplicated || undefined}
               />
               <ReferenceCheckHint result={refCheck.result} checking={refCheck.checking} supplierName={supplier?.name} />
+              <label className={`mt-2.5 flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors ${withInvoice ? 'border-emerald-300 bg-emerald-50' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>
+                <input type="checkbox" checked={withInvoice} onChange={(e) => chooseWithInvoice(e.target.checked)}
+                  data-testid="receipt-with-invoice" className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-gray-900">{t('Esta compra vino con factura')}</span>
+                  <span className="block text-xs text-gray-500">{t('Lo que entra queda como «stock con factura»: es lo que después puedes facturar al vender.')}</span>
+                </span>
+              </label>
             </section>
 
             <section className={step2Disabled ? 'opacity-50 pointer-events-none' : ''}>

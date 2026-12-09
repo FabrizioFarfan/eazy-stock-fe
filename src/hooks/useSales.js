@@ -22,6 +22,7 @@ export function useCreateSale() {
       qc.invalidateQueries({ queryKey: [PRODUCTS_KEY] }) // stock changed
       qc.invalidateQueries({ queryKey: ['reports'] })    // resumen del día y balances
       qc.invalidateQueries({ queryKey: ['customers'] })  // venta al fiado sube la deuda del cliente
+      qc.invalidateQueries({ queryKey: ['invoice-stock'] }) // venta facturada baja el stock con factura
     },
   })
 }
@@ -86,6 +87,21 @@ export function useSetSaleItemMark() {
   })
 }
 
+/** Facturar una venta ya hecha (resta del stock con factura), quitarle la factura o cambiar el número. */
+export function useSetSaleInvoice() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ saleId, withInvoice, invoiceNumber }) =>
+      salesApi.setInvoice(saleId, { withInvoice, ...(invoiceNumber && { invoiceNumber }) }).then((r) => r.data.data),
+    onSuccess: (data, vars) => {
+      qc.setQueryData(['sales', 'detail', vars.saleId], data)
+      qc.invalidateQueries({ queryKey: [SALES_KEY] })
+      qc.invalidateQueries({ queryKey: [PRODUCTS_KEY] })
+      qc.invalidateQueries({ queryKey: ['invoice-stock'] })
+    },
+  })
+}
+
 // ── Corregir una venta ya hecha (William, 2-dic-2026) ────────────────────────
 
 /** ¿Puede quien mira corregir esta venta? { allowed, reason, message, canEditDiscount, closedDay, onCredit, customerDebt } */
@@ -122,6 +138,7 @@ function useCorrection(call) {
       qc.invalidateQueries({ queryKey: ['stock'] })
       qc.invalidateQueries({ queryKey: ['movements'] })
       qc.invalidateQueries({ queryKey: ['quotes'] })           // la cotización ligada se rehace
+      qc.invalidateQueries({ queryKey: ['invoice-stock'] })
     },
   })
 }

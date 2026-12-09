@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { lotBuckets, defaultLot, lineKey, stockKey, availableFor, lotMissing, changeLineLot, lotMatching } from '../utils/lots'
 import {
   saleUnitsOf, saleUnitOf, baseQuantity, listPriceOf, isVariablePrice, startingPrice, withSaleUnit, suggestSaleUnit,
@@ -7,7 +7,7 @@ import {
 } from '../utils/saleUnits'
 import SaleUnitPicker from '../components/products/SaleUnitPicker'
 import { createPortal } from 'react-dom'
-import { Plus, X, ShoppingCart, Loader2, Check, ArrowLeft, Search, Tag, User, AlertTriangle, MapPin, TrendingDown, ScanLine, Wallet, Zap } from 'lucide-react'
+import { Plus, X, ShoppingCart, Loader2, Check, ArrowLeft, Search, Tag, User, AlertTriangle, MapPin, TrendingDown, ScanLine, Wallet, Zap, FileCheck } from 'lucide-react'
 import QuickProductModal from '../components/products/QuickProductModal'
 import ProductThumb from '../components/products/ProductThumb'
 import { toast } from 'sonner'
@@ -39,6 +39,7 @@ import { priceWarnings } from '../utils/priceSanity'
 import { useParameters } from '../hooks/useParameters'
 import { adminBizParam } from '../utils/adminBiz'
 import { perSaleParams, lineMarks, toggleMark, marksField } from '../utils/saleMarks'
+import { invoiceShortages } from '../utils/invoiceStock'
 
 // Aggregate amounts (sale totals, discount totals) come back rounded to 2
 // decimals from the BE — `formatPrice` falls through to the same formatting.
@@ -355,7 +356,7 @@ function ProductCard({ product, inCart, onAdd, canEditPrices, onSalePriceSaved, 
 // ── CartItem ──────────────────────────────────────────────────────────────────
 
 function CartItem({ item, canApplyDiscount, onQtyChange, onRemove, onPriceChange, onLotChange, onAddLine, canAddLine,
-  onSaleUnitChange, onApplySuggestion, onAddFormLine, canAddFormLine, overStock, markParams = [], onToggleMark }) {
+  onSaleUnitChange, onApplySuggestion, onAddFormLine, canAddFormLine, overStock, markParams = [], onToggleMark, invoiceMode = false, invoiceShort = null }) {
   const t = useT()
   const { product, quantity, unitPrice } = item
   const key = lineKey(item)
@@ -478,6 +479,14 @@ function CartItem({ item, canApplyDiscount, onQtyChange, onRemove, onPriceChange
       {overStock && (
         <p className="mt-1 text-[11px] font-semibold text-red-600" data-testid="sale-form-overstock">
           {t('Entre todas las líneas de este producto pides más de lo que hay ({n} {unit}).', { n: formatQty(availableFor(item)), unit: product.unit || t('unidad') })}
+        </p>
+      )}
+      {/* Venta que se factura: cuánto hay con factura de este producto, y en rojo si no alcanza. */}
+      {invoiceMode && product.invoiceStock != null && (
+        <p className={`mt-1 text-[11px] font-semibold ${invoiceShort ? 'text-red-600' : 'text-sky-700'}`} data-testid="sale-invoice-stock">
+          {invoiceShort
+            ? t('Solo tienes {n} {unit} con factura: no alcanza para facturar {q}.', { n: formatQty(invoiceShort.available), unit: product.unit || t('unidad'), q: formatQty(invoiceShort.needed) })
+            : t('Con factura: {n} {unit}', { n: formatQty(product.invoiceStock), unit: product.unit || t('unidad') })}
         </p>
       )}
       {/* William escribió 100 esperando el precio del ciento: se le ofrece, y lo acepta con un toque. */}
@@ -782,6 +791,10 @@ export default function NewSalePage({ correction = null }) {
   const [discountValue, setDiscountValue] = useState(fixing?.discountValue != null ? String(Number(fixing.discountValue)) : '')
   const [onCredit, setOnCredit]           = useState(false)
   const [customer, setCustomer]           = useState(null)
+  // Facturar la venta (William, 9-dic-2026): cada producto sale también de su stock con factura.
+  const location = useLocation()
+  const [withInvoice, setWithInvoice]     = useState(() => !correction && !!location.state?.invoiceProducts?.length)
+  const [invoiceNumber, setInvoiceNumber] = useState('')
   // Cómo pagó (William): se guarda con la venta y sale como burbuja en el
   // historial. Multi-país (24-oct-2026): los botones son los medios de pago
   // ACTIVOS del negocio, en el orden del dueño (Ajustes › Medios de pago); ya
@@ -818,6 +831,8 @@ export default function NewSalePage({ correction = null }) {
     // Borradores de antes guardaban el nombre (payMethod): se busca por nombre al cobrar.
     setPayKey(d.payKey ?? (d.payMethod && d.payMethod !== '__otro__' ? `name:${d.payMethod}` : null))
     setFromQuote(d.fromQuote ?? null)
+    if (d.withInvoice) setWithInvoice(true)
+    setInvoiceNumber(d.invoiceNumber ?? '')
     if (d.fromQuote?.number) {
       toast.info(t('Venta armada desde la cotización N.º {n} ({c} producto(s)) — revisa cantidades y cobra', { n: d.fromQuote.number, c: d.cart.length }))
     } else {
@@ -826,14 +841,38 @@ export default function NewSalePage({ correction = null }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id])
 
+  // Desde «Stock con factura» › «Facturar seleccionados»: esos productos entran al carrito (sin repetir los que
+  // ya estaban en el borrador) y la venta nace marcada para facturar.
+  const invoicePreloadRef = useRef(false)
+  useEffect(() => {
+    const ids = location.state?.invoiceProducts
+    if (correction || !user?.id || !draftRestoredRef.current || invoicePreloadRef.current || !ids?.length) return
+    invoicePreloadRef.current = true
+    // Sin cancelar al cambiar location.state: lo limpiamos nosotros mismos justo abajo.
+    Promise.allSettled(ids.map((id) => productsApi.getById(id).then((r) => r.data.data))).then((results) => {
+      const products = results.filter((r) => r.status === 'fulfilled' && r.value).map((r) => r.value)
+      setCart((prev) => {
+        const have = new Set(prev.map((i) => i.product.id))
+        const fresh = products.filter((p) => !have.has(p.id)).map((p) => ({
+          product: p, quantity: 1, lotId: defaultLot(p), saleUnitId: null, unitPrice: startingPrice(p, null),
+        }))
+        return [...prev, ...fresh]
+      })
+      setWithInvoice(true)
+      if (products.length > 0) toast.info(t('{n} producto(s) listos para facturar: pon las cantidades y cobra', { n: products.length }))
+    })
+    navigate(location.pathname, { replace: true, state: null })   // al recargar no se vuelven a añadir
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, location.state])
+
   // Autosave del borrador en cada cambio; carrito vacío = no hay venta que guardar.
   useEffect(() => {
     if (correction || !user?.id || !draftRestoredRef.current) return
     if (cart.length === 0) { localStorage.removeItem(saleDraftKey(user.id)); return }
     localStorage.setItem(saleDraftKey(user.id), JSON.stringify({
-      cart, notes, discountType, discountValue, onCredit, customer, payKey, fromQuote, savedAt: Date.now(),
+      cart, notes, discountType, discountValue, onCredit, customer, payKey, fromQuote, withInvoice, invoiceNumber, savedAt: Date.now(),
     }))
-  }, [cart, notes, discountType, discountValue, onCredit, customer, payKey, fromQuote, user?.id, correction])
+  }, [cart, notes, discountType, discountValue, onCredit, customer, payKey, fromQuote, withInvoice, invoiceNumber, user?.id, correction])
 
   const discardDraft = () => {
     if (user?.id) localStorage.removeItem(saleDraftKey(user.id))
@@ -1007,6 +1046,10 @@ export default function NewSalePage({ correction = null }) {
 
   const lotMissingItem = cart.find(lotMissing)
 
+  // Venta que se factura: productos que no alcanzan con factura (las líneas del mismo producto se suman).
+  const invoiceShort = withInvoice && !correction ? invoiceShortages(cart, baseQuantity) : []
+  const invoiceShortOf = (item) => invoiceShort.find((s) => s.product.id === item.product.id) ?? null
+
   // ── Corregir venta: qué cambió y cuánto ───────────────────────────────────
   const fixChanges = correction ? correctionChanges(fixing, cart, {
     unitNameOf: (l) => unitNameOf(l, t('unidad')),
@@ -1047,6 +1090,10 @@ export default function NewSalePage({ correction = null }) {
     }
     if (fiadoMissingCustomer) {
       toast.error(t('Seleccioná un cliente para la venta al fiado'))
+      return
+    }
+    if (invoiceShort.length > 0) {
+      toast.error(t('«{name}» no alcanza con factura: baja la cantidad o quita «Facturar esta venta»', { name: invoiceShort[0].product.name }))
       return
     }
     if (fiadoCustomerNoCredit) {
@@ -1101,6 +1148,7 @@ export default function NewSalePage({ correction = null }) {
         // Cliente en toda venta (tarea 250): al contado es opcional; al fiado obligatorio.
         ...(customer && { customerId: customer.id }),
         ...(isFiado && { isOnCredit: true }),
+        ...(withInvoice && { withInvoice: true, ...(invoiceNumber.trim() && { invoiceNumber: invoiceNumber.trim() }) }),
       })
 
       if (!sale?.onCredit && sale?.customerName) {
@@ -1205,6 +1253,9 @@ export default function NewSalePage({ correction = null }) {
             <p className="mt-1">{t('Si el cliente aceptó una cotización, registra la venta aquí con los mismos productos y precios: la cotización no descuenta stock, la venta sí.')}</p>
           </div>
           <p className="text-xs text-gray-400">{t('Tip: la venta en curso se guarda sola — puedes ir a otra página y volver donde la dejaste. Al confirmar, el stock se descuenta automáticamente.')}</p>
+          <p>
+            {t('¿El cliente pide factura? Marca «Facturar esta venta» antes de cobrar: cada producto se descuenta también de tu stock con factura, y el sistema te avisa si de alguno no te alcanza. Si te la piden después, ábrela en el historial y toca «Facturar esta venta».')}
+          </p>
         </HelpDrawer>}
       </div>
 
@@ -1334,6 +1385,8 @@ export default function NewSalePage({ correction = null }) {
                     overStock={overStock.includes(item)}
                     markParams={markParams}
                     onToggleMark={changeMark}
+                    invoiceMode={withInvoice && !correction}
+                    invoiceShort={invoiceShortOf(item)}
                   />
                 ))}
               </div>
@@ -1388,6 +1441,39 @@ export default function NewSalePage({ correction = null }) {
               )}
               {user?.role === 'OWNER' && (
                 <p className="mt-2 text-[11px] text-gray-400">{t('¿Falta uno? Agrégalo en Ajustes › Medios de pago.')}</p>
+              )}
+            </div>
+          )}
+
+          {/* ¿Se factura? — sale también del stock con factura de cada producto */}
+          {cart.length > 0 && !correction && (
+            <div className={`rounded-2xl border p-4 shadow-sm transition-colors ${withInvoice ? 'border-sky-200 bg-sky-50/60' : 'border-gray-100 bg-white'}`}>
+              <label className="flex cursor-pointer items-start gap-2.5">
+                <input type="checkbox" checked={withInvoice} onChange={(e) => setWithInvoice(e.target.checked)} data-testid="sale-with-invoice"
+                  className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-gray-300 text-sky-600 focus:ring-sky-500" />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-sm font-bold text-gray-900"><FileCheck size={15} className="text-sky-600" /> {t('Facturar esta venta')}</span>
+                  <span className="block text-xs text-gray-500">{t('Descuenta cada producto de tu stock con factura. Solo deja facturar lo que compraste con factura.')}</span>
+                </span>
+              </label>
+              {withInvoice && (
+                <>
+                  <input value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} maxLength={60} data-testid="sale-invoice-number"
+                    placeholder={t('N.º de factura (opcional)')}
+                    className="mt-3 w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none placeholder-gray-400 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20" />
+                  {invoiceShort.length > 0 && (
+                    <div className="mt-3 rounded-xl bg-red-50 px-3 py-2.5 text-xs text-red-700 ring-1 ring-red-100" data-testid="sale-invoice-short">
+                      <p className="font-bold">{t('No alcanza con factura:')}</p>
+                      <ul className="mt-1 space-y-0.5">
+                        {invoiceShort.map((s) => (
+                          <li key={s.product.id}>
+                            {t('{name}: pides {q} y tienes {n} con factura', { name: s.product.name, q: formatQty(s.needed), n: formatQty(s.available) })}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}

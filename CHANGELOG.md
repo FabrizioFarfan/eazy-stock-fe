@@ -3,6 +3,21 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.52.0 — 2026-12-09 (William: STOCK CON FACTURA, saber qué se puede facturar)
+
+- **Stock › pestaña «Con factura»**: la planilla de los productos que se compraron con factura y cuánto queda de cada uno. Buscador, proveedor, categoría y orden; columnas «Con factura», «Stock» y «Se puede facturar» (lo menor de los dos); aviso cuando hay más con factura que en stock. «Solo con factura» / «Todos los productos» (para la carga inicial). En el celular, tarjetas.
+  - Se marcan productos y **«Facturar seleccionados»** abre Nueva venta con ellos y la venta ya marcada para facturar.
+  - **«Movimientos»**: el kardex del stock con factura de cada producto (qué, cuándo, quién, documento y cuánto queda).
+  - **«Ajustar»** (solo el dueño): fija cuántas tiene con factura; para lo que ya había en la tienda.
+- **Registrar recepción** (también la entrada simple del vendedor): casilla **«Esta compra vino con factura»**; recuerda la última elección. En el detalle de la recepción, el dueño la marca o desmarca después; burbuja «Con factura» en la lista y el detalle.
+- **Nueva venta**: **«Facturar esta venta»** con el número de factura (opcional). Cada línea dice cuánto hay con factura y, si de algún producto no alcanza, se lista y no deja cobrar.
+- **Detalle de venta**: «Facturar esta venta» para una venta ya hecha, cambiar el número o «Quitar la factura». **Ventas**: burbuja «Factura» y filtro «Con factura».
+- Ayudas de Stock y Nueva venta; diccionario `i18n/dict/invoiceStock.js` (en/it); `utils/invoiceStock.js` con 6 tests (302 en total). API 1.38.0.
+
+## 1.51.0 — 2026-12-09 (William, nota 273: «Vence» al registrar una recepción)
+
+- Cada línea de la recepción lleva su fecha de vencimiento (o «no vence»), con lo que el producto ya tenía como punto de partida; se puede poner o cambiar después desde el detalle de la recepción. API 1.37.0. (Entrada añadida el mismo día junto con la 1.52.0: se había quedado sin anotar.)
+
 ## 1.50.0 — 2026-12-02 (importar: stock mínimo, unidad y categoría; qué hacer si la lista está en PDF)
 
 - **Importar productos › Mapear columnas**: tres campos nuevos, «Stock mínimo», «Unidad» y «Categoría» (o sistema, familia, rubro). Se reconocen solos por el encabezado y en «Revisar» salen debajo del nombre de cada fila. Sirve para listas de almacén (refacciones, repuestos) que no traen precios ni proveedor.

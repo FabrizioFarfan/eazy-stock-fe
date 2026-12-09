@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { X, Tag, Undo2, Loader2, ShoppingCart, User, UserRound, Wallet, CheckCircle2, UserPlus, TrendingDown, FileText, PencilLine } from 'lucide-react'
+import { X, Tag, Undo2, Loader2, ShoppingCart, User, UserRound, Wallet, CheckCircle2, UserPlus, TrendingDown, FileText, PencilLine, FileCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useSaleDetail } from '../../hooks/useReports'
-import { useSaleReturns, useCreateSaleReturn, useAssignSaleCustomer, useSetSaleItemMark, useSaleCorrectionCheck } from '../../hooks/useSales'
+import { useSaleReturns, useCreateSaleReturn, useAssignSaleCustomer, useSetSaleItemMark, useSaleCorrectionCheck, useSetSaleInvoice } from '../../hooks/useSales'
 import { EditDiscountModal, CorrectionHistory } from '../sales/SaleCorrection'
 import { useParameters } from '../../hooks/useParameters'
 import { adminBizParam } from '../../utils/adminBiz'
@@ -18,6 +18,7 @@ import { orderNoteNumberLabel } from '../../utils/quotePdf'
 import { soldAs, soldInSaleUnit } from '../../utils/saleUnits'
 import { formatQty } from '../../utils/quantity'
 import { useT, dateLocale } from '../../i18n'
+import { getErrorMessage } from '../../utils/handleApiError'
 import { displayTaxIdType } from '../../utils/taxIdText'
 
 // Per-line prices may carry up to 6 decimals (extended price precision);
@@ -38,6 +39,22 @@ export default function SaleDetailModal({ saleId, onClose }) {
   const { can, user } = useAuth()
   const { data: sale, isLoading } = useSaleDetail(saleId)
   const { data: returns = [] } = useSaleReturns(saleId)
+  // Facturar la venta después de hecha, quitarle la factura o cambiar el número (William, 9-dic-2026).
+  const setInvoice = useSetSaleInvoice()
+  const [invoiceOpen, setInvoiceOpen] = useState(false)
+  const [invoiceDraft, setInvoiceDraft] = useState('')
+  const [invoiceError, setInvoiceError] = useState(null)
+  const openInvoice = () => { setInvoiceDraft(sale?.invoiceNumber ?? ''); setInvoiceError(null); setInvoiceOpen(true) }
+  const saveInvoice = async (withInvoice) => {
+    setInvoiceError(null)
+    try {
+      await setInvoice.mutateAsync({ saleId, withInvoice, invoiceNumber: invoiceDraft.trim() })
+      toast.success(withInvoice ? t('Venta facturada: ya se descontó de tu stock con factura') : t('Factura quitada: el stock con factura volvió'))
+      setInvoiceOpen(false)
+    } catch (err) {
+      setInvoiceError(getErrorMessage(err))
+    }
+  }
   // Nota de pedido (William, 19-oct-2026): el cliente que no quiere factura se
   // lleva igual un papel con todo lo que compró. Mismo molde que la cotización
   // (PDF, WhatsApp, correo, imprimir); el negocio aporta su RUC y el cliente su
@@ -74,6 +91,8 @@ export default function SaleDetailModal({ saleId, onClose }) {
   const navigate = useNavigate()
   const { data: check } = useSaleCorrectionCheck(saleId, { enabled: !!sale && user?.role !== 'SUPER_ADMIN' })
   const canCorrect = !!check?.allowed
+  // Facturar: el dueño cualquier venta; el vendedor con «Registrar ventas», las suyas (el API lo vuelve a comprobar).
+  const canInvoice = user?.role === 'OWNER' || (can('canRegisterSale') && sale?.employeeId === user?.id)
   const [editingDiscount, setEditingDiscount] = useState(false)
 
   const [returnMode, setReturnMode] = useState(false)
@@ -270,6 +289,12 @@ export default function SaleDetailModal({ saleId, onClose }) {
                   }`}>
                     <Wallet size={11} />
                     {debtPending ? t('Fiado') : t('Fiado · pagado')}
+                  </span>
+                )}
+                {sale?.withInvoice && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sky-700" data-testid="sale-invoice-badge">
+                    <FileCheck size={11} />
+                    {sale.invoiceNumber ? t('Factura {n}', { n: sale.invoiceNumber }) : t('Con factura')}
                   </span>
                 )}
                 {!sale?.onCredit && sale?.paymentMethod && (
@@ -530,6 +555,45 @@ export default function SaleDetailModal({ saleId, onClose }) {
                     <FileText size={14} />
                     {t('Nota de pedido')}
                   </button>
+                )}
+              </div>
+            )}
+
+            {!returnMode && sale && canInvoice && (
+              <div className="pt-2" data-testid="invoice-actions">
+                {invoiceOpen ? (
+                  <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3">
+                    <p className="text-sm font-semibold text-gray-900">{sale.withInvoice ? t('Factura de esta venta') : t('Facturar esta venta')}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">
+                      {sale.withInvoice
+                        ? t('Puedes cambiar el número o quitarle la factura: lo vendido vuelve a tu stock con factura.')
+                        : t('Lo vendido se descuenta de tu stock con factura. El stock general no cambia: ya lo movió la venta.')}
+                    </p>
+                    <input value={invoiceDraft} onChange={(e) => setInvoiceDraft(e.target.value)} maxLength={60} data-testid="invoice-number-input"
+                      placeholder={t('N.º de factura (opcional)')}
+                      className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20" />
+                    {invoiceError && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600" data-testid="invoice-error">{invoiceError}</p>}
+                    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                      <button type="button" onClick={() => setInvoiceOpen(false)}
+                        className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">{t('Cancelar')}</button>
+                      {sale.withInvoice && (
+                        <button type="button" onClick={() => saveInvoice(false)} disabled={setInvoice.isPending} data-testid="invoice-remove"
+                          className="rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60">{t('Quitar la factura')}</button>
+                      )}
+                      <button type="button" onClick={() => saveInvoice(true)} disabled={setInvoice.isPending} data-testid="invoice-save"
+                        className="flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">
+                        {setInvoice.isPending ? <Loader2 size={14} className="animate-spin" /> : <FileCheck size={14} />}
+                        {sale.withInvoice ? t('Guardar número') : t('Facturar')}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex justify-end">
+                    <button type="button" onClick={openInvoice} data-testid="invoice-open"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-200 bg-white px-4 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50 transition-colors sm:w-auto">
+                      <FileCheck size={14} /> {sale.withInvoice ? t('Factura de esta venta') : t('Facturar esta venta')}
+                    </button>
+                  </div>
                 )}
               </div>
             )}

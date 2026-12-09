@@ -13,6 +13,7 @@ import SupplierReceiptModal from '../../components/stock/SupplierReceiptModal'
 import InventoryTab from '../../components/stock/InventoryTab'
 import ReceiptsTab from '../../components/stock/ReceiptsTab'
 import MovementsTab from '../../components/stock/MovementsTab'
+import InvoiceStockTab from '../../components/stock/InvoiceStockTab'
 import { useMovements } from '../../hooks/useStock'
 import { useProducts } from '../../hooks/useProducts'
 import { useReceipts } from '../../hooks/useReceipts'
@@ -113,6 +114,8 @@ const TABS = [
   { id: 'movements',  label: 'Movimientos' },
   { id: 'inventory',  label: 'Inventario' },
   { id: 'receipts',   label: 'Recepciones' },
+  // William, 9-dic-2026: lo que se compró con factura y todavía se puede facturar.
+  { id: 'invoice',    label: 'Con factura' },
 ]
 
 export default function StockPage() {
@@ -181,7 +184,7 @@ export default function StockPage() {
           <PageTitle icon={ArrowUpDown} tone="amber">{t('Stock')}</PageTitle>
           <HelpDrawer title={t('Cómo usar la página Stock')} autoOpenKey="eazystock_stock_help_v2">
             <p>
-              {t('Esta página tiene 3 pestañas, cada una responde una pregunta distinta:')}
+              {t('Esta página tiene 4 pestañas, cada una responde una pregunta distinta:')}
             </p>
             <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
               <p className="font-semibold text-gray-800">📋 {t('Movimientos')}</p>
@@ -219,6 +222,15 @@ export default function StockPage() {
                 {t('En cada producto de la recepción puedes anotar cuándo vence, sin ir a Productos: escribe la fecha como viene en el envase (31/03/27 o solo 03/27) o toca +6 meses, +1 año o +2 años; con Tab pasas al siguiente. Después se ve y se cambia abriendo la recepción.')}{' '}
                 {t('Busca un producto para ver solo las recepciones donde te llegó.')}{' '}
                 {t('Puedes buscar por número de factura/guía y filtrar por modalidad. Las fechas se interpretan en tu zona horaria: si filtras "hoy" verás las recepciones de tu día, no del servidor.')}
+              </p>
+            </div>
+            <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
+              <p className="font-semibold text-gray-800">🧾 {t('Con factura')}</p>
+              <p className="mt-1">
+                {t('La lista de los productos que compraste con factura y cuánto te queda de cada uno para facturar. Responde "¿qué puedo facturar hoy?" sin revisar producto por producto. Sube cuando registras una recepción y marcas «Esta compra vino con factura»; baja cuando haces una venta con «Facturar esta venta».')}
+              </p>
+              <p className="mt-1">
+                {t('Marca varios productos y toca «Facturar seleccionados»: se abre Nueva venta con ellos listos. El sistema no deja facturar más de lo que tienes con factura. Con «Movimientos» ves de dónde salió cada cantidad, y con «Ajustar» (solo el dueño) cargas lo que ya tenías con factura antes de empezar.')}
               </p>
             </div>
             <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
@@ -295,7 +307,8 @@ export default function StockPage() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            data-testid={`stock-tab-${tab.id}`}
+            className={`flex-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
               activeTab === tab.id
                 ? 'bg-white text-gray-900 shadow-sm'
                 : 'text-gray-500 hover:text-gray-700'
@@ -318,6 +331,7 @@ export default function StockPage() {
           initialReceiptId={searchParams.get('receipt')}
           initialProduct={productId ? (pickedProduct ?? location.state?.product ?? null) : null} />
       )}
+      {activeTab === 'invoice' && <InvoiceStockTab />}
       {activeTab === 'movements' && (
         <MovementsTab key={typeParam} initialType={typeParam} productId={productId}
           productHint={pickedProduct ?? location.state?.product ?? null}

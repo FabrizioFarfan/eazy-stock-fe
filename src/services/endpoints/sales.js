@@ -28,5 +28,7 @@ export const salesApi = {
   corrections: (saleId) => api.get(`/sales/${saleId}/corrections`),
   correctDiscount: (saleId, data) => api.put(`/sales/${saleId}/discount`, data),
   correctLines: (saleId, data) => api.put(`/sales/${saleId}/correction`, data),
+  // Facturar una venta ya hecha, quitarle la factura o cambiar el número (API 1.38.0). data: { withInvoice, invoiceNumber? }
+  setInvoice: (saleId, data) => api.put(`/sales/${saleId}/invoice`, data),
   setItemMark: (saleId, itemId, parameterId, on) => api.put(`/sales/${saleId}/items/${itemId}/marks/${parameterId}`, null, { params: { on } }),
 }

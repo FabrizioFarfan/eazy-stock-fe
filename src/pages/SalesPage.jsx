@@ -1,7 +1,7 @@
 import { formatPrice } from '../utils/formatMoney'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Plus, ShoppingCart, ChevronLeft, ChevronRight, X, Tag, FileText, UserRound, TrendingDown, TrendingUp, ArrowRight, History, HandCoins, SlidersHorizontal } from 'lucide-react'
+import { Plus, ShoppingCart, ChevronLeft, ChevronRight, X, Tag, FileText, UserRound, TrendingDown, TrendingUp, ArrowRight, History, HandCoins, SlidersHorizontal, FileCheck } from 'lucide-react'
 import DateRangeQuick from '../components/common/DateRangeQuick'
 import PageTitle from '../components/common/PageTitle'
 import ColumnFilter from '../components/common/ColumnFilter'
@@ -187,6 +187,13 @@ function SaleBadges({ sale }) {
             : `-${formatCurrency(sale.discountAmount)}`}
         </span>
       )}
+      {/* Facturada (9-dic-2026): salió del stock con factura. */}
+      {sale.withInvoice && (
+        <span title={sale.invoiceNumber ? t('Factura {n}', { n: sale.invoiceNumber }) : t('Venta facturada')} data-testid="invoice-bubble"
+          className="inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-700">
+          {t('Factura')}
+        </span>
+      )}
       {/* Corregida después de hecha (2-dic-2026): el detalle dice qué cambió, quién y cuándo. */}
       {sale.correctedAt && (
         <span title={t('Esta venta se corrigió después de hecha. Ábrela para ver qué cambió.')} data-testid="corrected-bubble"
@@ -281,6 +288,8 @@ export default function SalesPage() {
   // texto libre para lo que el cajero haya escrito en "Otro".
   // '' = todas · 'FIADO' · id del medio de pago
   const [payFilter, setPayFilter]       = useState('')
+  // Solo las ventas facturadas (William, 9-dic-2026)
+  const [invoiceOnly, setInvoiceOnly]   = useState(false)
   const effectivePayFilter = payFilter
   const { data: allPayMethods = [] } = usePaymentMethods({ includeInactive: true })
   const payShortcuts = [
@@ -347,6 +356,7 @@ export default function SalesPage() {
     ...(payFilter === 'FIADO' && { paymentMethod: 'FIADO' }),
     ...(payFilter && payFilter !== 'FIADO' && { paymentMethodId: payFilter }),
     ...(customerFilter && { customerId: customerFilter.id }),
+    ...(invoiceOnly && { withInvoice: true }),
     ...(markParam && { markId: markParam.id }),
     ...(user?.role === 'SUPER_ADMIN' && user?.businessId && { businessId: user.businessId }),
   }
@@ -380,7 +390,7 @@ export default function SalesPage() {
   const clearAll = () => {
     setFrom(''); setTo(''); setSelectedProducts([]); setSupplierId('')
     setEmployeeId(''); setTotalMin(''); setTotalMax('')
-    setPayFilter(''); setCustomerFilter(null); setMarkId(''); setPage(0)
+    setPayFilter(''); setInvoiceOnly(false); setCustomerFilter(null); setMarkId(''); setPage(0)
   }
 
   return (
@@ -467,6 +477,16 @@ export default function SalesPage() {
               </button>
             )
           })}
+          <button type="button" aria-pressed={invoiceOnly} data-testid="sales-invoice-filter"
+            onClick={() => { setInvoiceOnly((v) => !v); setPage(0) }}
+            className={`flex flex-shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-all active:scale-[0.98] ${
+              invoiceOnly
+                ? 'border-sky-600 bg-sky-600 text-white shadow-sm shadow-sky-600/30'
+                : 'border-gray-200 bg-white text-gray-700 hover:border-sky-200 hover:bg-gray-50'
+            }`}>
+            <FileCheck size={15} className={invoiceOnly ? 'text-white' : 'text-gray-400'} />
+            {t('Con factura')}
+          </button>
         </div>
 
         {markParams.length > 0 && (
@@ -617,7 +637,7 @@ export default function SalesPage() {
       {markParam && (
         <MarkSummaryCard parameter={markParam} from={from} to={to} employeeId={employeeId}
           businessId={user?.role === 'SUPER_ADMIN' ? user?.businessId : undefined}
-          otherFilters={!!(selectedProducts.length || supplierId || debTotalMin !== '' || debTotalMax !== '' || payFilter || customerFilter)} />
+          otherFilters={!!(selectedProducts.length || supplierId || debTotalMin !== '' || debTotalMax !== '' || payFilter || invoiceOnly || customerFilter)} />
       )}
 
       {/* Historial: tabla en PC, tarjetas en el celular */}

@@ -58,6 +58,7 @@ function invalidateAfterReceiptChange(qc, supplierId) {
   qc.invalidateQueries({ queryKey: [SUPPLIERS_KEY] })
   if (supplierId) qc.invalidateQueries({ queryKey: [SUPPLIER_TXNS_KEY, supplierId] })
   qc.invalidateQueries({ queryKey: ['reports'] })
+  qc.invalidateQueries({ queryKey: ['invoice-stock'] })
 }
 
 export function useAnnulReceiptPreview(id, options = {}) {
@@ -119,6 +120,15 @@ export function useUpdateReceiptExpiry() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, items }) => receiptsApi.updateExpiry(id, items).then((r) => r.data.data),
+    onSuccess: (_, vars) => invalidateAfterReceiptChange(qc, vars.supplierId),
+  })
+}
+
+/** Marcar o desmarcar una recepción ya registrada como «con factura»: lo recibido entra o sale del stock con factura. */
+export function useSetReceiptInvoice() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, withInvoice }) => receiptsApi.setInvoice(id, withInvoice).then((r) => r.data.data),
     onSuccess: (_, vars) => invalidateAfterReceiptChange(qc, vars.supplierId),
   })
 }
