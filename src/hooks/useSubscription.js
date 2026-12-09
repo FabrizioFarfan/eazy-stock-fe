@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { subscriptionApi } from '../services/endpoints/subscription'
 import { bossApi } from '../services/endpoints/boss'
+import { billingApi } from '../services/endpoints/billing'
 import { useAuth } from '../context/AuthContext'
 
 export const SUBSCRIPTION_KEY = 'my-subscription'
@@ -28,6 +29,20 @@ export function usePlans(options = {}) {
     queryKey: [PLANS_KEY],
     queryFn: () => subscriptionApi.getPlans().then(unwrap),
     staleTime: 60 * 60 * 1000,
+    ...options,
+  })
+}
+
+export const BILLING_OPTIONS_KEY = 'billing-options'
+
+/** Lo que esta cuenta paga en cada plan y período (solo el dueño; nota 274). */
+export function useBillingOptions(options = {}) {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: [BILLING_OPTIONS_KEY, user?.businessId],
+    queryFn: () => billingApi.options().then(unwrap),
+    staleTime: 60 * 1000,
+    enabled: !!user && user.role === 'OWNER',
     ...options,
   })
 }
@@ -61,6 +76,9 @@ export function useMarkPaid() {
 }
 export function useExtendTrial() {
   return useBossMutation(({ ownerId, days }) => bossApi.extendTrial(ownerId, days).then(unwrap))
+}
+export function useSetSpecialPrice() {
+  return useBossMutation(({ ownerId, data }) => bossApi.setSpecialPrice(ownerId, data).then(unwrap))
 }
 export function useSetCoupon() {
   return useBossMutation(({ ownerId, couponId }) => bossApi.setCoupon(ownerId, couponId).then(unwrap))

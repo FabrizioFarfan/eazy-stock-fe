@@ -1,0 +1,75 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { periodInfo, money2, optionOf, bestSaving, listOptions, payButton, statusLine, showPayNudge } from './billingPeriods.js'
+
+const WILLIAM = { plans: [{ plan: 'PRO', special: true, options: [
+  { interval: 'MONTHLY', months: 1, listTotal: 79, total: 19.9, perMonth: 19.9, savingsYear: null, special: true },
+  { interval: 'QUARTERLY', months: 3, listTotal: 213, total: 53.7, perMonth: 17.9, savingsYear: 24, special: true },
+  { interval: 'SEMIANNUAL', months: 6, listTotal: 402, total: 101.5, perMonth: 16.92, savingsYear: 35.8, special: true },
+  { interval: 'YEARLY', months: 12, listTotal: 758, total: 191, perMonth: 15.92, savingsYear: 47.8, special: true },
+] }] }
+
+test('los cuatro períodos tienen nombre en simple', () => {
+  assert.equal(periodInfo('MONTHLY').name, 'Mes a mes')
+  assert.equal(periodInfo('quarterly').name, 'Cada 3 meses')
+  assert.equal(periodInfo('SEMIANNUAL').name, 'Cada 6 meses')
+  assert.equal(periodInfo('YEARLY').name, 'Una vez al año')
+  assert.equal(periodInfo(null).interval, 'MONTHLY')
+})
+
+test('el dinero que se paga va siempre con dos decimales', () => {
+  assert.equal(money2(191, 'PEN'), 'S/ 191.00')
+  assert.equal(money2(19.9, 'PEN'), 'S/ 19.90')
+  assert.equal(money2(1334, 'PEN'), 'S/ 1,334.00')
+  assert.equal(money2(9.9, 'USD'), 'US$ 9.90')
+  assert.equal(money2(null, 'PEN'), 'S/ —')
+})
+
+test('el botón dice exactamente lo que cobra Stripe', () => {
+  const yearly = optionOf(WILLIAM, 'pro', 'YEARLY')
+  const b = payButton('pay', yearly, 'PEN')
+  assert.equal(b.key.replace('{total}', b.vars.total).replace('{period}', b.vars.period), 'Pagar S/ 191.00 · una vez al año')
+  const q = payButton('pay', optionOf(WILLIAM, 'PRO', 'QUARTERLY'), 'PEN')
+  assert.equal(q.vars.total, 'S/ 53.70')
+  assert.equal(payButton('change', yearly, 'PEN').key, 'Cambiar a pagar {period}')
+  assert.equal(payButton('setup', yearly, 'PEN').vars.total, 'S/ 191.00')
+})
+
+test('la que más ahorra es la anual', () => {
+  assert.equal(bestSaving(WILLIAM.plans[0]).interval, 'YEARLY')
+  assert.equal(bestSaving({ options: [{ interval: 'MONTHLY', savingsYear: null }] }), null)
+})
+
+test('precios de lista de la web: mismas cuentas que el API', () => {
+  const o = listOptions({ monthly: 79, quarterly: 213, semiannual: 402, yearly: 758 })
+  assert.deepEqual(o.map((x) => x.interval), ['MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'YEARLY'])
+  assert.deepEqual(o.map((x) => x.savingsYear), [null, 96, 144, 190])
+  assert.equal(o[3].perMonth, 63.17)
+  assert.equal(listOptions({ monthly: 36, quarterly: 97, yearly: 345 }).length, 3)
+})
+
+test('línea de estado en simple', () => {
+  const noPay = statusLine({ plan: 'PRO', status: 'ACTIVE' }, 'Pro')
+  assert.equal(noPay.key, 'Estás en el plan {plan}. Aún no has puesto tu forma de pago.')
+  assert.equal(noPay.needsPayment, true)
+  const card = statusLine({ plan: 'PRO', status: 'ACTIVE', stripeSubscriptionId: 'sub_1', interval: 'YEARLY', paidUntil: '2027-12-15T10:00:00' }, 'Pro', () => '15 dic 2027')
+  assert.equal(card.needsPayment, false)
+  assert.equal(card.vars.every, 'una vez al año')
+  assert.equal(card.vars.date, '15 dic 2027')
+  assert.equal(statusLine({ plan: 'BASIC', status: 'TRIAL', trialEndsAt: '2026-12-15' }, 'Basic').needsPayment, true)
+  assert.equal(statusLine({ plan: 'BASIC', status: 'TRIAL', cardOnFile: true }, 'Basic').needsPayment, false)
+  assert.equal(statusLine({ plan: 'BASIC', status: 'EXPIRED' }, 'Basic').tone, 'red')
+  assert.equal(statusLine({ plan: 'BASIC', status: 'ACTIVE', paidUntil: '2027-01-01' }, 'Basic').needsPayment, false)
+  assert.equal(statusLine(null), null)
+})
+
+test('el aviso del menú solo sale al dueño sin forma de pago', () => {
+  assert.equal(showPayNudge({ stripeEnabled: true, status: 'ACTIVE' }, 'OWNER'), true)
+  assert.equal(showPayNudge({ stripeEnabled: true, status: 'TRIAL' }, 'OWNER'), true)
+  assert.equal(showPayNudge({ stripeEnabled: true, status: 'ACTIVE' }, 'EMPLOYEE'), false)
+  assert.equal(showPayNudge({ stripeEnabled: false, status: 'ACTIVE' }, 'OWNER'), false)
+  assert.equal(showPayNudge({ stripeEnabled: true, status: 'ACTIVE', hasPaymentMethod: true }, 'OWNER'), false)
+  assert.equal(showPayNudge({ stripeEnabled: true, status: 'ACTIVE', paidUntil: '2027-01-01' }, 'OWNER'), false)
+  assert.equal(showPayNudge({ stripeEnabled: true, status: 'EXPIRED' }, 'OWNER'), false)
+  assert.equal(showPayNudge(null, 'OWNER'), false)
+})

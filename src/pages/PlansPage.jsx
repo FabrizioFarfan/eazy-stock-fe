@@ -6,7 +6,9 @@ import { Reveal, SectionHead, GridPattern, GlowOrbs, LandingStyles } from './lan
 import { PlanCards, OffersGrid, CompareTable, NewFeaturesNote } from './landing/Pricing'
 import { useAuth } from '../context/AuthContext'
 import { useSubscription } from '../hooks/useSubscription'
-import { SHOWN_PLAN_FAQS, SHOW_UPCOMING, promoActive, promoVars, trialLine } from './landing/plans'
+import PeriodCards from '../components/subscription/PeriodCards'
+import { listOptions } from '../utils/billingPeriods'
+import { SHOWN_PLAN_FAQS, SHOWN_PLANS, SHOW_UPCOMING, siteCurrency, promoActive, promoVars, trialLine } from './landing/plans'
 import { Navbar, Footer, CtaBanner } from './LandingPage'
 import { useNoAppDarkMode } from './landing/useNoAppDarkMode'
 
@@ -70,6 +72,7 @@ export default function PlansPage() {
   const isOwner = user?.role === 'OWNER'
   const { data: sub } = useSubscription({ enabled: isOwner })
   const accountPlan = isOwner && sub?.plan ? String(sub.plan).toLowerCase() : null
+  const payCurrency = (isOwner && sub?.currency) || siteCurrency()
 
   const steps = [
     [Users,    'Elige tu plan',            SHOW_UPCOMING
@@ -108,8 +111,20 @@ export default function PlansPage() {
             </p>
           </Reveal>
           <NewFeaturesNote dark className="mx-auto mb-10 max-w-3xl" />
-          <PlanCards dark selected={accountPlan} currency={isOwner ? sub?.currency : undefined}
+          <PlanCards dark hidePeriods selected={accountPlan} currency={isOwner ? sub?.currency : undefined}
             ctaTo={isOwner ? (p) => `/settings?plan=${p.key}#plan` : CTA} />
+
+          {/* Las cuatro formas de pagar, todas a la vista (nota 274): sin interruptor ni pestañas. */}
+          <div className="mt-16 text-left" data-testid="plans-periods">
+            <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{t('Cuatro formas de pagar. Tú eliges.')}</h2>
+            <p className="mt-2 max-w-2xl text-sm text-slate-400">{t('Mientras más meses pagas de una vez, menos te sale cada mes. Puedes cambiar cuando quieras.')}</p>
+            {SHOWN_PLANS.map((p) => (
+              <div key={p.key} className="mt-8">
+                <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-blue-300">{t('Plan {plan}', { plan: p.name })}</p>
+                <PeriodCards dark mode="info" currency={payCurrency} options={listOptions(p.prices[payCurrency] ?? p.prices.USD)} />
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

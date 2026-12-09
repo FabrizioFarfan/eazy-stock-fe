@@ -27,5 +27,8 @@ export const bossApi = {
   markPaid:           (ownerId, months = 1) => api.post(`/boss/subscriptions/${ownerId}/mark-paid`, { months }),
   extendTrial:        (ownerId, days = 7) => api.post(`/boss/subscriptions/${ownerId}/extend-trial`, { days }),
   // API 1.17.0 (super admin): { couponId: 'ABC' | null } — cupón de Stripe de la cuenta; null lo quita. 400 COUPON_INVALID
+  // API 1.39.0 (nota 274): precio especial por período en UN plan, en la moneda de la cuenta:
+  // { plan: 'PRO'|null, monthly, quarterly, semiannual, yearly } — plan null lo quita. Importes fijos (no dependen de la lista).
+  setSpecialPrice:    (ownerId, data) => api.put(`/boss/subscriptions/${ownerId}/special-price`, data),
   setCoupon:          (ownerId, couponId) => api.put(`/boss/subscriptions/${ownerId}/coupon`, { couponId }),
 }

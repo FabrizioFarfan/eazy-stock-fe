@@ -3,6 +3,20 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.53.0 — 2026-12-10 (William, nota 274: PAGAR POR PERÍODO CON DESCUENTO, QUE SE ENTIENDA SOLO)
+
+- **Cuatro formas de pagar, todas a la vista** (ya no hay interruptor ni pestañas): tarjetas grandes «Mes a mes», «Cada 3 meses» (−10 %), **«Cada 6 meses» (−15 %, nueva)** y «Una vez al año» (−20 %). Cada una dice lo que se paga HOY en grande, «equivale a S/ … al mes», el ahorro en dinero («Ahorras S/ … al año») y cuándo vuelve a cobrarse, con la fecha entera. La anual lleva «La que más ahorra». Se toca y queda elegida. En el celular van una debajo de otra.
+- **El precio que se ve es el que se cobra.** Los importes de Ajustes › Tu plan vienen del API (`GET /billing/options`) con el precio especial o el cupón ya aplicados: el de lista sale tachado con «Tu precio especial», y el botón dice el importe exacto, siempre con céntimos («Pagar S/ 191.00 · una vez al año»). Las tarjetas de planes y «Precio al mes» también enseñan lo que paga esa cuenta.
+- **Precio especial en un solo plan**: si elige otro plan, un aviso lo dice antes de cambiar («Tu precio especial vale solo en el plan Pro. En el plan Basic pagarías el precio normal…»).
+- **Línea de estado** arriba de Tu plan, en simple («Estás en el plan Pro. Aún no has puesto tu forma de pago»), con el botón «Elegir cómo pagar» o «Cambiar cómo pagas».
+- **Resumen de una pantalla antes de Stripe**: plan, cómo pagas, cada cobro, cuánto hoy y el siguiente cobro, y «puedes cambiar o cancelar cuando quieras». Recién al confirmar se va a Stripe.
+- **Al volver de Stripe**: «Listo, pago recibido: S/ …» con el botón «Ver tu recibo» y el siguiente cobro; si el pago no se completó, el motivo en simple y «Intentar de nuevo». Mientras Stripe confirma, la pantalla se actualiza sola.
+- **«Cambiar cómo pagas»**: quien ya paga con tarjeta ve, antes de confirmar, cuánto se cobra hoy y cuánto se descuenta de lo ya pagado.
+- **Aviso discreto en el menú del dueño** mientras no tiene forma de pago: «Elige cómo pagar y ahorra hasta 20 %». Desaparece al pagar. Sin ventanas emergentes.
+- **/planes**: las tarjetas de planes sin interruptor y, debajo, «Cuatro formas de pagar» con las cuatro tarjetas de cada plan a precio de lista. La pregunta «¿Cómo se paga?» explica las cuatro formas. El registro no enseña precios, así que no cambia.
+- **Super admin › Suscripciones**: campo «Precio especial» (plan + un importe por cada forma de pago).
+- Español, inglés e italiano. 7 tests nuevos (`billingPeriods`), 309 en total.
+
 ## 1.52.0 — 2026-12-09 (William: STOCK CON FACTURA, saber qué se puede facturar)
 
 - **Stock › pestaña «Con factura»**: la planilla de los productos que se compraron con factura y cuánto queda de cada uno. Buscador, proveedor, categoría y orden; columnas «Con factura», «Stock» y «Se puede facturar» (lo menor de los dos); aviso cuando hay más con factura que en stock. «Solo con factura» / «Todos los productos» (para la carga inicial). En el celular, tarjetas.

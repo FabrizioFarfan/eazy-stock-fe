@@ -36,10 +36,13 @@ export const BILLING_DAY = 15
 export const PERIODS = [
   { key: 'monthly',   interval: 'MONTHLY',   months: 1,  discount: 0,  label: 'Mensual',    unit: 'mes' },
   { key: 'quarterly', interval: 'QUARTERLY', months: 3,  discount: 10, label: 'Trimestral', unit: 'trimestre' },
+  // Semestral (9-dic-2026, nota 274): −15 %.
+  { key: 'semiannual', interval: 'SEMIANNUAL', months: 6, discount: 15, label: 'Semestral', unit: 'semestre' },
   { key: 'yearly',    interval: 'YEARLY',    months: 12, discount: 20, label: 'Anual',      unit: 'año' },
 ]
 export const DEFAULT_PERIOD = 'monthly'
 export const QUARTERLY_DISCOUNT = 10
+export const SEMIANNUAL_DISCOUNT = 15
 export const YEARLY_DISCOUNT = 20
 
 /** Las dos monedas de la lista de precios: soles (Perú) y dólares (resto). */
@@ -130,7 +133,7 @@ export function trialLengthLabel(locale = 'es-PE') {
 export function promoVars(locale) {
   return {
     date: promoFreeUntilLabel(locale), days: TRIAL_DAYS, trial: trialLengthLabel(locale),
-    day: BILLING_DAY, q: QUARTERLY_DISCOUNT, y: YEARLY_DISCOUNT,
+    day: BILLING_DAY, q: QUARTERLY_DISCOUNT, s: SEMIANNUAL_DISCOUNT, y: YEARLY_DISCOUNT,
   }
 }
 
@@ -160,8 +163,8 @@ export const PLANS = [
     tagline: 'Para una tienda que quiere dejar el cuaderno.',
     /** Totales a pagar de una vez por período (tabla de Frank, 20-oct-2026). */
     prices: {
-      PEN: { monthly: 36, quarterly: 97, yearly: 345 },
-      USD: { monthly: 9.90, quarterly: 26.70, yearly: 95 },
+      PEN: { monthly: 36, quarterly: 97, semiannual: 183, yearly: 345 },
+      USD: { monthly: 9.90, quarterly: 26.70, semiannual: 50.40, yearly: 95 },
     },
     tone: 'from-slate-500 to-slate-700',
     limits: [
@@ -185,8 +188,8 @@ export const PLANS = [
     name: 'Pro',
     tagline: 'Para el dueño con hasta 3 tiendas o un equipo grande.',
     prices: {
-      PEN: { monthly: 79, quarterly: 213, yearly: 758 },
-      USD: { monthly: 22.90, quarterly: 61.80, yearly: 219 },
+      PEN: { monthly: 79, quarterly: 213, semiannual: 402, yearly: 758 },
+      USD: { monthly: 22.90, quarterly: 61.80, semiannual: 116.70, yearly: 219 },
     },
     tone: 'from-blue-600 to-indigo-600',
     highlight: true,
@@ -211,8 +214,8 @@ export const PLANS = [
     name: 'AI',
     tagline: 'Para vender hablando y dejar que la IA mire tus números.',
     prices: {
-      PEN: { monthly: 139, quarterly: 375, yearly: 1334 },
-      USD: { monthly: 39.90, quarterly: 107.70, yearly: 383 },
+      PEN: { monthly: 139, quarterly: 375, semiannual: 708, yearly: 1334 },
+      USD: { monthly: 39.90, quarterly: 107.70, semiannual: 203.40, yearly: 383 },
     },
     tone: 'from-violet-500 to-fuchsia-600',
     badge: 'Con IA',
@@ -298,7 +301,7 @@ export const PLAN_FAQS = [
   ['Tengo dos tiendas, ¿necesito dos cuentas?', 'No. Con Pro o AI manejas todos tus negocios desde una sola cuenta y un solo panel; cada tienda tiene su stock, su caja y su gente por separado.'],
   ['¿Qué cuenta como trabajador?', 'Cada persona con su propio usuario: vendedores, almacenero, contador. El dueño no cuenta. Un trabajador dado de baja libera su lugar.'],
   ['¿La IA registra ventas sola?', 'Nunca. La IA prepara el borrador de la venta o de la oferta y una persona lo confirma. Si un producto no existe o no hay stock, te lo dice antes de registrar nada.'],
-  ['¿Cómo se paga?', 'Con tarjeta desde Ajustes › Tu plan, mensual, trimestral ({q} % menos) o anual ({y} % menos): el primer cobro es el día que termina tu prueba gratis y se renueva desde esa fecha, de una sola vez por período. También por transferencia o billetera digital escribiéndonos por WhatsApp. Los precios están en soles para Perú y en dólares para los demás países.'],
+  ['¿Cómo se paga?', 'Con tarjeta desde Ajustes › Tu plan, de cuatro formas: mes a mes, cada 3 meses ({q} % menos), cada 6 meses ({s} % menos) o una vez al año ({y} % menos). Antes de pagar ves cuánto se cobra hoy y cuándo es el siguiente cobro, y puedes cambiar de forma de pago cuando quieras: lo que ya pagaste se descuenta. También por transferencia o billetera digital escribiéndonos por WhatsApp. Los precios están en soles para Perú y en dólares para los demás países.'],
   ['¿Cuándo llega el plan AI?', 'Pronto. Las funciones de inteligencia artificial están en desarrollo; mientras tanto eliges Basic o Pro y te pasas a AI cuando salga, sin perder nada y sin volver a empezar.'],
 ]
 

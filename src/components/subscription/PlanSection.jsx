@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CreditCard, Clock, CalendarCheck, Lock, MessageCircle, Mail, Sparkles, Loader2, Tag, Store, CheckCircle2, ExternalLink, Receipt } from 'lucide-react'
+import { CreditCard, Clock, CalendarCheck, Lock, MessageCircle, Mail, Sparkles, Loader2, Tag, Store, CheckCircle2, ExternalLink, Receipt, Info, RefreshCw, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { billingApi } from '../../services/endpoints/billing'
 import { getErrorMessage, getErrorCode } from '../../utils/handleApiError'
 import { subscriptionApi } from '../../services/endpoints/subscription'
@@ -10,16 +10,19 @@ import { isDowngrade } from '../../utils/planKeep'
 import { billingMode, planAction, billingPayload, trialRunning } from '../../utils/billingFlow'
 import KeepSelectionModal from './KeepSelectionModal'
 import { useAuth } from '../../context/AuthContext'
-import { useSubscription, SUBSCRIPTION_KEY } from '../../hooks/useSubscription'
+import { useSubscription, useBillingOptions, SUBSCRIPTION_KEY, BILLING_OPTIONS_KEY } from '../../hooks/useSubscription'
+import PeriodCards from './PeriodCards'
+import PaySummaryModal from './PaySummaryModal'
+import { periodInfo, money2, optionOf, planOptions, listOptions, payButton, statusLine } from '../../utils/billingPeriods'
 import { useMyBusiness, useMyBusinesses, MY_BUSINESSES_KEY, BUSINESSES_OVERVIEW_KEY, MY_BUSINESS_KEY } from '../../hooks/useMyBusinesses'
 import { useT } from '../../i18n'
 import { PlanCards, NewFeaturesNote } from '../../pages/landing/Pricing'
-import { PLANS, PERIODS, DEFAULT_PERIOD, periodOf, periodPrice, fmtMoney, currencyForCountry } from '../../pages/landing/plans'
+import { PLANS, periodOf, fmtMoney, currencyForCountry } from '../../pages/landing/plans'
 import { Chip } from '../boss/BossKit'
 import { readSetupPending, clearSetupPending } from '../../utils/setupPendingNotice'
 import { taxIdTrialUsedMessage } from '../../utils/taxIdText'
 import TaxIdModal from './TaxIdModal'
-import { planKey, whatsappActivateLink, formatDay, STATUS_TONE, STATUS_LABEL, SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from './subscriptionUtils'
+import { planKey, whatsappActivateLink, formatDay, longDay, STATUS_TONE, STATUS_LABEL, SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from './subscriptionUtils'
 
 /**
  * Ajustes › Tu plan (M1 «Planes en serio», 15-oct-2026), solo OWNER: estado de la
@@ -31,6 +34,11 @@ import { planKey, whatsappActivateLink, formatDay, STATUS_TONE, STATUS_LABEL, SU
  * Web 1.24.0 (API 1.17.0, STRIPE-SPEC.md): en prueba «Guardar tarjeta» (no cobra hasta que acaba,
  * con «Código promocional»); con tarjeta guardada o pagando, cambiar de plan/período es
  * POST /billing/change-plan (pagando: se cobra o abona la diferencia hoy); cupón de Stripe visible.
+ * Web 1.53.0 (API 1.39.0, nota 274, William): PAGAR POR PERÍODO, QUE SE ENTIENDA SOLO. Línea de estado arriba;
+ * las cuatro formas de pagar en tarjetas grandes (mes a mes, cada 3, cada 6, una vez al año) con lo que se paga
+ * HOY, lo que sale por mes, el ahorro en dinero y el próximo cobro; todos los importes vienen de
+ * GET /billing/options (precio especial o cupón ya aplicados: lo que se ve es lo que cobra Stripe); resumen de
+ * una pantalla antes de ir a Stripe; al volver, «Listo, pago recibido» con el recibo; «Cambiar cómo pagas».
  */
 export default function PlanSection() {
   const t = useT()
@@ -39,10 +47,12 @@ export default function PlanSection() {
   const { data: biz } = useMyBusiness()
   // Moneda del negocio activo; el BE manda en `sub.currency`.
   const currency = sub?.currency ?? currencyForCountry(biz?.countryCode)
-  // Período: el que elija el dueño o, si ya paga / guardó la tarjeta, el de su suscripción.
-  const [periodPicked, setPeriod] = useState(null)
-  const period = periodPicked ?? (sub?.interval ? periodOf(sub.interval).key : DEFAULT_PERIOD)
-  const per = periodOf(period)
+  // Forma de pagar: la que toque el dueño o, si ya paga / guardó la tarjeta, la de su suscripción.
+  const [intervalPicked, setIntervalPicked] = useState(null)
+  const interval = intervalPicked ?? (sub?.interval ? periodInfo(sub.interval).interval : 'MONTHLY')
+  const per = periodOf(interval)
+  // Lo que ESTA cuenta paga en cada plan y período (precio especial o cupón ya aplicados).
+  const { data: options } = useBillingOptions()
   const ref = useRef(null)
   const { hash, search } = useLocation()
   const navigate = useNavigate()
@@ -50,6 +60,15 @@ export default function PlanSection() {
   // Vuelta de Stripe Checkout: /settings?checkout=success#plan | ?checkout=cancel.
   // Se lee una vez al montar; el efecto solo refresca la suscripción y limpia la URL.
   const [checkoutMsg] = useState(() => new URLSearchParams(search).get('checkout'))
+  const [checkoutSession] = useState(() => new URLSearchParams(search).get('session_id'))
+  // Qué pasó con ese pago, leído de Stripe; mientras el cobro no esté confirmado se vuelve a preguntar.
+  const { data: payResult } = useQuery({
+    queryKey: ['checkout-result', checkoutSession],
+    queryFn: () => billingApi.checkoutResult(checkoutSession).then((r) => r.data?.data ?? r.data),
+    enabled: checkoutMsg === 'success',
+    refetchInterval: (q) => (q.state.data?.status === 'PENDING' && q.state.dataUpdateCount < 8 ? 3000 : false),
+    retry: false,
+  })
   const [paying, setPaying] = useState(null)
   const [promoCode, setPromoCode] = useState('')
   const [promoError, setPromoError] = useState('')
@@ -58,7 +77,7 @@ export default function PlanSection() {
     navigate({ pathname: '/settings', search: '', hash: '#plan' }, { replace: true })
     if (checkoutMsg !== 'success') return
     // El webhook de Stripe puede llegar unos segundos después: se vuelve a pedir un par de veces.
-    const refresh = () => qc.invalidateQueries({ queryKey: [SUBSCRIPTION_KEY] })
+    const refresh = () => { qc.invalidateQueries({ queryKey: [SUBSCRIPTION_KEY] }); qc.invalidateQueries({ queryKey: [BILLING_OPTIONS_KEY] }) }
     refresh()
     const timers = [3000, 8000].map((ms) => setTimeout(refresh, ms))
     return () => timers.forEach(clearTimeout)
@@ -109,7 +128,7 @@ export default function PlanSection() {
   }
 
   const refreshAfterPlanChange = () => {
-    for (const key of [MY_BUSINESSES_KEY, BUSINESSES_OVERVIEW_KEY, MY_BUSINESS_KEY, SUBSCRIPTION_KEY, 'employees']) {
+    for (const key of [MY_BUSINESSES_KEY, BUSINESSES_OVERVIEW_KEY, MY_BUSINESS_KEY, SUBSCRIPTION_KEY, BILLING_OPTIONS_KEY, 'employees']) {
       qc.invalidateQueries({ queryKey: [key] })
     }
   }
@@ -122,9 +141,9 @@ export default function PlanSection() {
     if (act === 'changePlan') {
       await billingApi.changePlan(billingPayload({ plan, interval, keep }))
       refreshAfterPlanChange()
-      toast.success(t('Listo: ahora tienes {plan} · {period}.', {
+      toast.success(t('Listo: ahora tienes {plan} y pagas {period}.', {
         plan: PLANS.find((p) => p.key === planKey(plan))?.name ?? plan,
-        period: t(periodOf(interval).label).toLowerCase(),
+        period: t(periodInfo(interval).every),
       }))
       return true
     }
@@ -199,6 +218,38 @@ export default function PlanSection() {
     }
   }
 
+  // ── Las cuatro formas de pagar del plan elegido, y el resumen antes de ir a Stripe ──
+  const planOpts = planOptions(options, selected)
+  // Sin respuesta del API todavía (o Stripe apagado): los precios de lista, solo para enseñar.
+  const cards = planOpts?.options ?? listOptions(selectedPlan?.prices?.[currency] ?? selectedPlan?.prices?.USD)
+  const chosen = cards.find((o) => o.interval === interval) ?? cards[0]
+  const payKind = action === 'changePlan' ? 'change' : mode === 'setup' ? 'setup' : 'pay'
+  // Precio especial: vale en UN plan. Si elige otro, se le dice antes de cambiar.
+  const specialPlan = planKey(options?.specialPlan ?? sub?.specialPlan)
+  const losesSpecial = !!specialPlan && selected !== specialPlan
+  const specialPlanName = PLANS.find((p) => p.key === specialPlan)?.name
+  // Precio al mes de cada plan para ESTA cuenta (las tarjetas de planes enseñan lo que de verdad paga).
+  const quotes = Object.fromEntries(PLANS.map((p) => {
+    const m = optionOf(options, p.key, 'MONTHLY')
+    return [p.key, m ? { monthly: Number(m.total), list: Number(m.listTotal), special: !!m.special } : null]
+  }))
+  const [summary, setSummary] = useState(null)   // { plan, interval }
+  const preview = useQuery({
+    queryKey: ['change-preview', summary?.plan, summary?.interval],
+    queryFn: () => billingApi.changePreview(summary.plan, summary.interval).then((r) => r.data?.data ?? r.data),
+    enabled: !!summary && payKind === 'change',
+    retry: false,
+    staleTime: 0,
+  })
+  const confirmSummary = async () => {
+    const next = summary
+    await applyPlan(next.plan, next.interval)
+    setSummary(null)
+  }
+  const status = statusLine(sub, currentPlan?.name, longDay)
+  const payRef = useRef(null)
+  const goToPay = () => payRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
   const chooseActiveSet = async () => {
     setPaying('activeSet')
     try { await openKeepModal(sub.plan, 'activeSet') } catch (err) { toast.error(getErrorMessage(err)) }
@@ -260,25 +311,69 @@ export default function PlanSection() {
             </button>
           </div>
         )}
-        {checkoutMsg === 'success' && (
-          <div className="mb-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" data-testid="checkout-success">
-            <CheckCircle2 size={18} className="mt-0.5 flex-shrink-0 text-emerald-600" />
-            {savedCardReturn ? (
-              <div>
-                <p className="font-bold">{t('Tarjeta guardada: no se cobró nada')}</p>
-                <p className="mt-0.5 text-xs">{t('El primer cobro es el {date}. Si el estado tarda unos segundos en cambiar, es Stripe avisándonos; se actualiza solo.', { date: formatDay(sub?.firstChargeAt ?? sub?.trialEndsAt) })}</p>
-              </div>
-            ) : (
-              <div>
-                <p className="font-bold">{t('Pago recibido: tu plan está activo')}</p>
-                <p className="mt-0.5 text-xs">{t('Gracias. Si el estado tarda unos segundos en cambiar, es Stripe avisándonos; se actualiza solo.')}</p>
-              </div>
+        {/* Dónde estás, en una línea (nota 274): plan, cómo pagas y qué falta. */}
+        {sub && status && !checkoutMsg && (
+          <div data-testid="plan-status-line"
+            className={`mb-4 flex flex-col gap-3 rounded-xl border px-4 py-3 text-sm sm:flex-row sm:items-center ${STATUS_BOX[status.tone] ?? STATUS_BOX.blue}`}>
+            <Info size={18} className="hidden flex-shrink-0 sm:block" />
+            <p className="min-w-0 flex-1 font-semibold">{t(status.key, { ...status.vars, ...(status.vars.every && { every: t(status.vars.every) }) })}</p>
+            {stripe && (
+              <button type="button" onClick={goToPay} data-testid="status-pay-link"
+                className="inline-flex flex-shrink-0 items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-bold shadow-sm ring-1 ring-black/5 hover:bg-gray-50">
+                {status.needsPayment ? t('Elegir cómo pagar') : t('Cambiar cómo pagas')}
+              </button>
             )}
           </div>
         )}
+
+        {/* Vuelta de Stripe: qué pasó, con el importe y el recibo. */}
+        {checkoutMsg === 'success' && (
+          <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-900" data-testid="checkout-success">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 size={22} className="mt-0.5 flex-shrink-0 text-emerald-600" />
+              {payResult?.status === 'PENDING' ? (
+                <div>
+                  <p className="text-base font-bold">{t('Estamos confirmando tu pago')}</p>
+                  <p className="mt-0.5 text-xs">{t('Stripe tarda unos segundos en avisarnos. Esta pantalla se actualiza sola; no hace falta que pagues de nuevo.')}</p>
+                </div>
+              ) : (payResult?.status === 'CARD_SAVED' || (!payResult && savedCardReturn)) ? (
+                <div>
+                  <p className="text-base font-bold">{t('Listo, tarjeta guardada: hoy no se cobró nada')}</p>
+                  <p className="mt-0.5 text-xs">{t('El primer cobro es el {date}. Hasta entonces sigues gratis.', { date: longDay(payResult?.nextChargeAt ?? sub?.firstChargeAt ?? sub?.trialEndsAt) ?? '—' })}</p>
+                </div>
+              ) : (
+                <div className="min-w-0 flex-1">
+                  <p className="text-base font-bold" data-testid="pay-done-title">
+                    {payResult?.amount != null ? t('Listo, pago recibido: {amount}', { amount: money2(payResult.amount, payResult.currency ?? currency) }) : t('Listo, pago recibido')}
+                  </p>
+                  <p className="mt-0.5 text-xs">
+                    {payResult?.interval
+                      ? t('Tu plan {plan} está activo y pagas {period}.', { plan: PLANS.find((p) => p.key === planKey(payResult.plan))?.name ?? payResult.plan, period: t(periodInfo(payResult.interval).every) })
+                      : t('Tu plan está activo.')}{' '}
+                    {longDay(payResult?.nextChargeAt) && t('El siguiente cobro es el {date}.', { date: longDay(payResult.nextChargeAt) })}
+                  </p>
+                  {payResult?.receiptUrl && (
+                    <a href={payResult.receiptUrl} target="_blank" rel="noreferrer" data-testid="pay-receipt"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-bold text-emerald-700 shadow-sm ring-1 ring-emerald-200 hover:bg-emerald-100">
+                      <Receipt size={14} /> {t('Ver tu recibo')} <ExternalLink size={12} />
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         {checkoutMsg === 'cancel' && (
-          <div className="mb-4 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
-            {t('No se hizo ningún cobro. Puedes volver a intentarlo cuando quieras.')}
+          <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-900 sm:flex-row sm:items-center" data-testid="checkout-cancel">
+            <AlertTriangle size={20} className="flex-shrink-0 text-amber-600" />
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">{t('El pago no se completó: no se cobró nada')}</p>
+              <p className="mt-0.5 text-xs">{t('Saliste antes de terminar o el banco no aceptó la tarjeta. Puedes intentarlo otra vez, con la misma tarjeta o con otra.')}</p>
+            </div>
+            <button type="button" onClick={goToPay}
+              className="inline-flex flex-shrink-0 items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-bold text-amber-800 shadow-sm ring-1 ring-amber-200 hover:bg-amber-100">
+              <RefreshCw size={13} /> {t('Intentar de nuevo')}
+            </button>
           </div>
         )}
 
@@ -306,7 +401,11 @@ export default function PlanSection() {
               )}
               {/* Sin descuento de lanzamiento (27-oct-2026): precio de lista; discountPercent, founder y
                   launchPriceLocked del API ya no se muestran. Un cupón se ve solo por couponName. */}
-              <Stat icon={Tag} label={t('Precio al mes')} value={fmtMoney(sub.listPriceMonthly ?? sub.priceMonthly, currency)} />
+              {/* El precio que de verdad paga (precio especial incluido); el de lista, tachado al lado. */}
+              <Stat icon={Tag} label={t('Precio al mes')} value={fmtMoney(sub.priceMonthly ?? sub.listPriceMonthly, currency)}
+                sub={Number(sub.priceMonthly) < Number(sub.listPriceMonthly)
+                  ? t('Tu precio especial · normal {amount}', { amount: fmtMoney(sub.listPriceMonthly, currency) }) : null}
+                tone={Number(sub.priceMonthly) < Number(sub.listPriceMonthly) ? 'emerald' : undefined} />
             </div>
 
             {sub.couponName && (
@@ -327,20 +426,46 @@ export default function PlanSection() {
               <span className="text-xs font-semibold text-blue-600">{t('Mis negocios')} →</span>
             </Link>
 
-            {/* Tarjetas de planes (las de /planes, compactas) */}
+            {/* 1 · El plan (las tarjetas de /planes, compactas, con el precio que paga ESTA cuenta) */}
             <div className="mt-8">
-              <p className="mb-5 text-xs font-bold uppercase tracking-widest text-gray-400">{t('Los planes')}</p>
+              <p className="mb-5 text-xs font-bold uppercase tracking-widest text-gray-400">{t('1 · Tu plan')}</p>
               <NewFeaturesNote className="mb-6" />
-              <PlanCards compact current={current} selected={selected} onSelect={setPicked} ctaTo={waLink} currency={currency} period={period} onPeriodChange={setPeriod} />
+              <PlanCards compact hidePeriods quotes={quotes} current={current} selected={selected} onSelect={setPicked} ctaTo={waLink} currency={currency} period="monthly" />
+              {losesSpecial && (
+                <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="special-lost-note">
+                  <AlertTriangle size={16} className="mt-0.5 flex-shrink-0 text-amber-600" />
+                  <span>
+                    <span className="font-bold">{t('Tu precio especial vale solo en el plan {plan}.', { plan: specialPlanName })}</span>{' '}
+                    {t('En el plan {other} pagarías el precio normal: {amount} al mes.', { other: selectedPlan?.name, amount: money2(cards[0]?.total, currency) })}
+                  </span>
+                </p>
+              )}
             </div>
 
-            {/* Pago con tarjeta (Stripe) si el BE lo tiene configurado */}
-            {stripe && (
-              <StripeBox t={t} sub={sub} mode={mode} action={action} paying={paying}
-                selected={selected} selectedPlan={selectedPlan} current={current} currentPlan={currentPlan}
-                per={per} currency={currency}
-                promoCode={promoCode} onPromoCode={(v) => { setPromoCode(v); setPromoError('') }} promoError={promoError}
-                onApply={() => applyPlan(selected.toUpperCase(), per.interval)} onPortal={openPortal} />
+            {/* 2 · Cómo pagar: las cuatro formas, todas a la vista */}
+            <div ref={payRef} className="mt-8 scroll-mt-4" data-testid="pay-section">
+              <p className="text-xs font-bold uppercase tracking-widest text-gray-400">
+                {mode === 'subscription' || mode === 'cardOnFile' ? t('2 · Cambiar cómo pagas') : t('2 · Cómo quieres pagar')}
+              </p>
+              <p className="mb-4 mt-1 text-sm text-gray-600">
+                {t('Plan {plan}: mientras más meses pagas de una vez, menos te sale cada mes. Toca una opción.', { plan: selectedPlan?.name })}
+              </p>
+              <PeriodCards options={cards} currency={currency} selected={interval} onSelect={setIntervalPicked}
+                current={(mode === 'subscription' || mode === 'cardOnFile') && selected === current ? sub.interval : null}
+                mode={mode === 'setup' || mode === 'cardOnFile' ? 'setup' : mode === 'subscription' ? 'info' : 'pay'} />
+
+              {stripe && chosen && (
+                <PayBox t={t} sub={sub} mode={mode} action={action} kind={payKind} paying={paying} chosen={chosen} currency={currency}
+                  selectedPlan={selectedPlan} special={!!planOpts?.special}
+                  promoCode={promoCode} onPromoCode={(v) => { setPromoCode(v); setPromoError('') }} promoError={promoError}
+                  onPay={() => setSummary({ plan: selected.toUpperCase(), interval })} onPortal={openPortal} />
+              )}
+            </div>
+
+            {summary && chosen && (
+              <PaySummaryModal kind={payKind} planName={selectedPlan?.name} option={chosen} currency={currency}
+                preview={preview.data} previewLoading={payKind === 'change' && preview.isLoading}
+                busy={!!paying} onConfirm={confirmSummary} onClose={() => setSummary(null)} />
             )}
 
             {taxIdFor && (
@@ -383,91 +508,58 @@ export default function PlanSection() {
   )
 }
 
-const STRIPE_TITLE = {
-  subscription: 'Tu pago con tarjeta',
-  cardOnFile:   'Tu pago con tarjeta',
-  setup:        'Guardar tarjeta',
-  pay:          'Pagar con tarjeta',
+const STATUS_BOX = {
+  blue:    'border-blue-200 bg-blue-50 text-blue-900',
+  emerald: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+  amber:   'border-amber-200 bg-amber-50 text-amber-900',
+  red:     'border-red-200 bg-red-50 text-red-800',
 }
 
-/** Caja del pago con tarjeta: qué se paga, cuándo, y el botón según el modo (utils/billingFlow.js). */
-function StripeBox({ t, sub, mode, action, paying, selected, selectedPlan, current, currentPlan, per, currency, promoCode, onPromoCode, promoError, onApply, onPortal }) {
-  const vars = { q: PERIODS[1].discount, y: PERIODS[2].discount }
-  const firstCharge = formatDay(sub.firstChargeAt ?? sub.trialEndsAt)
-  const intro = {
-    subscription: t('Se cobra solo cada período. Desde el portal cambias la tarjeta, descargas facturas o cancelas.'),
-    cardOnFile:   t('Hasta entonces no pagas nada. Puedes cambiar de plan o de período sin coste.'),
-    setup:        t('Pago seguro con Stripe. Guardas la tarjeta hoy y no se cobra nada mientras dure tu prueba; luego, cada período. Trimestral −{q} %, anual −{y} %.', vars),
-    pay:          t('Pago seguro con Stripe. Se cobra hoy y luego cada período desde hoy. Trimestral −{q} %, anual −{y} %. Se activa al instante.', vars),
-  }[mode]
-  const busy = paying === `${selected.toUpperCase()}-${per.interval}`
-  const total = fmtMoney(periodPrice(selectedPlan, per.key, currency), currency)
-  const label = action === 'changePlan'
-    ? t('Cambiar a {plan} · {period}', { plan: selectedPlan.name, period: t(per.label).toLowerCase() })
-    : mode === 'setup' ? t('Guardar tarjeta') : t('Pagar {total} · {period}', { total, period: t(per.label).toLowerCase() })
-
+/**
+ * El botón de pagar, debajo de las cuatro tarjetas: dice EXACTAMENTE lo que se va a cobrar
+ * («Pagar S/ 191.00 · una vez al año»). No va a Stripe: abre el resumen de una pantalla.
+ */
+function PayBox({ t, sub, mode, action, kind, paying, chosen, currency, selectedPlan, special, promoCode, onPromoCode, promoError, onPay, onPortal }) {
+  const firstCharge = longDay(sub.firstChargeAt ?? sub.trialEndsAt)
+  const btn = payButton(kind, chosen, currency, t)
+  const info = periodInfo(chosen.interval)
   return (
-    <div className="mt-8 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5" data-testid={`stripe-box-${mode}`}>
-      <div className="flex items-center gap-2">
-        <CreditCard size={16} className="text-emerald-700" />
-        <p className="text-sm font-bold text-gray-900">{t(STRIPE_TITLE[mode])}</p>
-      </div>
-      {mode === 'cardOnFile' && (
-        <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-emerald-800" data-testid="card-on-file">
-          <CheckCircle2 size={14} /> {t('Tarjeta guardada · primer cobro el {date}', { date: firstCharge })}
-        </p>
-      )}
-      <p className="mt-1 text-xs text-gray-600">{intro}</p>
-
-      <div className="mt-4 rounded-xl border border-emerald-200 bg-white p-4" data-testid="pay-selected-plan">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{action === 'none' ? t('Tu plan') : t('Plan elegido')}</p>
-            <p className="text-sm font-bold text-gray-900">
-              {selectedPlan.name} · {t(per.label)}{' '}
-              <span className="text-xs font-semibold text-gray-400">· {fmtMoney(periodPrice(selectedPlan, 'monthly', currency), currency)}/{t('mes')}</span>
-            </p>
-            {action === 'none' ? (
-              <p className="mt-0.5 text-xs text-gray-500">{t('Para cambiar, elige otro plan o período arriba.')}</p>
-            ) : selected !== current && current && (
-              <p className="mt-0.5 text-xs text-gray-500">{t('Hoy tienes {plan}. Puedes cambiar el plan elegido en las tarjetas de arriba.', { plan: currentPlan?.name ?? sub.plan })}</p>
-            )}
-            {per.discount > 0 && <p className="mt-0.5 text-[11px] text-gray-500">{t('{pct} % menos que mes a mes', { pct: per.discount })}</p>}
-          </div>
-          {action !== 'none' && (
-            <button type="button" onClick={onApply} disabled={!!paying} data-testid="pay-button"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-emerald-600/30 transition-colors hover:bg-emerald-700 disabled:opacity-60">
-              {busy ? <Loader2 size={15} className="animate-spin" /> : <CreditCard size={15} />}{' '}{label}
-            </button>
-          )}
-        </div>
-        {action === 'changePlan' && (
-          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800" data-testid="change-plan-note">
-            {mode === 'subscription'
-              ? t('Se cobra o abona la diferencia hoy.')
-              : t('Hoy no se cobra nada: el primer cobro del {date} será con el plan nuevo.', { date: firstCharge })}
+    <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 sm:p-5" data-testid={`stripe-box-${mode}`}>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center" data-testid="pay-selected-plan">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold text-gray-900">
+            {selectedPlan.name} · {t(info.name)}
           </p>
-        )}
-        {mode === 'setup' && (
-          <>
-            <p className="mt-3 text-xs font-semibold text-emerald-800" data-testid="first-charge-note">
-              {t('Primer cobro el {fecha}. Hasta entonces no pagas nada.', { fecha: formatDay(sub.trialEndsAt) })}
-            </p>
-            <label className="mt-3 block max-w-xs">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{t('Código promocional')} <span className="normal-case tracking-normal text-gray-300">({t('opcional')})</span></span>
-              <input type="text" value={promoCode} onChange={(e) => onPromoCode(e.target.value)} disabled={!!paying}
-                autoComplete="off" spellCheck={false} data-testid="promo-code"
-                className={`mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm text-gray-900 outline-none transition focus:ring-2 ${promoError ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20' : 'border-gray-200 focus:border-emerald-600 focus:ring-emerald-600/20'}`} />
-              {promoError && <span className="mt-1 block text-xs text-red-600" data-testid="promo-error">{promoError}</span>}
-            </label>
-          </>
+          <p className="mt-0.5 text-xs text-gray-600">
+            {action === 'none' ? t('Así pagas hoy. Para cambiar, toca otra opción arriba.')
+              : mode === 'cardOnFile' ? t('Tu tarjeta ya está guardada. Hoy no se cobra nada: el primer cobro, el {date}, será así.', { date: firstCharge })
+              : mode === 'setup' ? t('Hoy solo guardas tu tarjeta: no se cobra nada mientras dure tu prueba. El primer cobro es el {date}.', { date: firstCharge })
+              : mode === 'subscription' ? t('Antes de confirmar verás cuánto se cobra hoy y cuánto se descuenta de lo que ya pagaste.')
+              : t('Pago seguro con Stripe. Se activa al instante y puedes cambiar o cancelar cuando quieras.')}
+          </p>
+        </div>
+        {action !== 'none' && (
+          <button type="button" onClick={onPay} disabled={!!paying} data-testid="pay-button"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-base font-bold text-white shadow-sm shadow-emerald-600/30 transition-colors hover:bg-emerald-700 disabled:opacity-60 lg:w-auto">
+            {paying ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />} {t(btn.key, btn.vars)}
+          </button>
         )}
       </div>
+
+      {mode === 'setup' && !special && (
+        <label className="mt-4 block max-w-xs">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{t('Código promocional')} <span className="normal-case tracking-normal text-gray-300">({t('opcional')})</span></span>
+          <input type="text" value={promoCode} onChange={(e) => onPromoCode(e.target.value)} disabled={!!paying}
+            autoComplete="off" spellCheck={false} data-testid="promo-code"
+            className={`mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm text-gray-900 outline-none transition focus:ring-2 ${promoError ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20' : 'border-gray-200 focus:border-emerald-600 focus:ring-emerald-600/20'}`} />
+          {promoError && <span className="mt-1 block text-xs text-red-600" data-testid="promo-error">{promoError}</span>}
+        </label>
+      )}
 
       {mode === 'subscription' && (
         <button type="button" onClick={onPortal} disabled={!!paying}
-          className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-bold text-emerald-700 shadow-sm transition-colors hover:bg-emerald-50 disabled:opacity-60">
-          {paying === 'portal' ? <Loader2 size={16} className="animate-spin" /> : <Receipt size={16} />} {t('Gestionar pago y facturas')} <ExternalLink size={13} />
+          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-bold text-emerald-700 shadow-sm transition-colors hover:bg-emerald-50 disabled:opacity-60 sm:w-auto">
+          {paying === 'portal' ? <Loader2 size={16} className="animate-spin" /> : <Receipt size={16} />} {t('Cambiar tarjeta, ver recibos o cancelar')} <ExternalLink size={13} />
         </button>
       )}
     </div>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Minus, Sparkles, CalendarClock, Store, Users, Clock, Megaphone } from 'lucide-react'
 import { useT, dateLocale } from '../../i18n'
 import { Reveal, SectionHead, GridPattern } from './shared'
-import { SHOWN_PLANS, SHOWN_COMPARE, OFFERS, PERIODS, DEFAULT_PERIOD, periodOf, periodPrice, perMonth, savings, fmtMoney, moneyParts, siteCurrency, promoActive, promoVars, trialLine, PLANS_NEW_FEATURES_NOTE } from './plans'
+import { SHOWN_PLANS, SHOWN_COMPARE, OFFERS, PERIODS, QUARTERLY_DISCOUNT, YEARLY_DISCOUNT, DEFAULT_PERIOD, periodOf, periodPrice, perMonth, savings, fmtMoney, moneyParts, siteCurrency, promoActive, promoVars, trialLine, PLANS_NEW_FEATURES_NOTE } from './plans'
 
 // Registro propio desde el 15-oct-2026 (antes todo iba al login).
 const CTA = '/registro'
@@ -88,11 +88,13 @@ export function ComingSoonChip({ className = '' }) {
  * Muestra el precio POR MES del período elegido, el total a pagar de una vez y
  * cuánto ahorra frente al mensual. El plan AI «llega pronto»: chip y botón apagado.
  */
-function PlanCard({ plan, period, currency, dark, current = false, selected = false, onSelect, ctaTo = CTA, compact = false }) {
+function PlanCard({ plan, period, currency, dark, current = false, selected = false, onSelect, ctaTo = CTA, compact = false, quote = null, allPeriods = false }) {
   const t = useT()
   const hi = plan.highlight
   const per = periodOf(period)
-  const monthly = perMonth(plan, per.key, currency)
+  // `quote` (Ajustes › Tu plan): lo que paga ESTA cuenta al mes en este plan (precio especial o cupón).
+  const monthly = quote?.monthly ?? perMonth(plan, per.key, currency)
+  const quoteCheaper = quote && quote.monthly < quote.list
   const total = periodPrice(plan, per.key, currency)
   const save = savings(plan, per.key, currency)
   const soon = !!plan.comingSoon
@@ -140,8 +142,16 @@ function PlanCard({ plan, period, currency, dark, current = false, selected = fa
           <span className={`font-mono font-extrabold tracking-tight ${compact ? 'text-4xl' : 'text-5xl'}`}>{moneyParts(monthly, currency).number}</span>
           <span className={`text-sm ${muted}`}>/ {t('mes')}</span>
         </div>
-        {per.months === 1 ? (
-          <p className={`mt-1.5 text-xs ${muted}`}>{t('Se cobra cada mes. Trimestral −{q} %, anual −{y} %.', { q: PERIODS[1].discount, y: PERIODS[2].discount })}</p>
+        {quoteCheaper ? (
+          <p className={`mt-1.5 text-xs ${muted}`} data-testid="plan-special-price">
+            <span className="line-through">{fmtMoney(quote.list, currency)}</span>{' '}
+            <span className={`font-bold ${saveTone}`}>{quote.special ? t('Tu precio especial') : t('Con tu descuento')}</span>
+            {' · '}{t('pagando mes a mes')}
+          </p>
+        ) : allPeriods ? (
+          <p className={`mt-1.5 text-xs ${muted}`}>{t('Pagando mes a mes. Abajo eliges cómo pagar y ahorras hasta {y} %.', { y: YEARLY_DISCOUNT })}</p>
+        ) : per.months === 1 ? (
+          <p className={`mt-1.5 text-xs ${muted}`}>{t('Se cobra cada mes. Trimestral −{q} %, anual −{y} %.', { q: QUARTERLY_DISCOUNT, y: YEARLY_DISCOUNT })}</p>
         ) : (
           <p className={`mt-1.5 text-xs ${muted}`}>
             {t('{total} por {unit}, pagado de una vez', { total: fmtMoney(total, currency), unit: t(per.unit) })}
@@ -223,18 +233,20 @@ function PlanCard({ plan, period, currency, dark, current = false, selected = fa
  * preseleccionado (el de la cuenta); con `onSelect` el botón elige en vez de navegar;
  * `ctaTo` puede ser una función (plan) => ruta.
  */
-export function PlanCards({ dark = false, current = null, selected = null, onSelect, ctaTo = CTA, compact = false, currency, period, onPeriodChange }) {
+export function PlanCards({ dark = false, current = null, selected = null, onSelect, ctaTo = CTA, compact = false, currency, period, onPeriodChange, hidePeriods = false, quotes = null }) {
   const [own, setOwn] = useState(DEFAULT_PERIOD)
   const cur = currency ?? siteCurrency()
   const per = period ?? own
   const setPer = onPeriodChange ?? setOwn
   return (
     <>
-      <Reveal className={`flex justify-center ${compact ? 'mb-6' : 'mb-10'}`}><PeriodSelector period={per} onChange={setPer} dark={dark} compact={compact} /></Reveal>
+      {/* hidePeriods (nota 274): sin interruptor; las formas de pagar van aparte, en cuatro tarjetas a la vista. */}
+      {!hidePeriods && <Reveal className={`flex justify-center ${compact ? 'mb-6' : 'mb-10'}`}><PeriodSelector period={per} onChange={setPer} dark={dark} compact={compact} /></Reveal>}
       <div className={`grid gap-6 pt-3 ${SHOWN_PLANS.length === 2 ? 'mx-auto w-full max-w-4xl lg:grid-cols-2' : 'lg:grid-cols-3'} ${compact ? 'lg:gap-4' : 'lg:gap-5'}`}>
         {SHOWN_PLANS.map((p, i) => (
           <Reveal key={p.key} delay={i * 110} className="h-full">
-            <PlanCard plan={p} period={per} currency={cur} dark={dark} current={current === p.key} selected={selected === p.key} onSelect={onSelect} ctaTo={ctaTo} compact={compact} />
+            <PlanCard plan={p} period={per} currency={cur} dark={dark} current={current === p.key} selected={selected === p.key} onSelect={onSelect} ctaTo={ctaTo} compact={compact}
+              quote={quotes?.[p.key] ?? null} allPeriods={hidePeriods} />
           </Reveal>
         ))}
       </div>

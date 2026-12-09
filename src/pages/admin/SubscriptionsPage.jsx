@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { CreditCard, Search, MessageCircle, Mail, CalendarPlus, Clock, Pencil, Loader2, RefreshCw, Filter, Store, Tag, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { useBossSubscriptions, useUpdateSubscription, useMarkPaid, useExtendTrial, useSetCoupon } from '../../hooks/useSubscription'
+import { useBossSubscriptions, useUpdateSubscription, useMarkPaid, useExtendTrial, useSetCoupon, useSetSpecialPrice } from '../../hooks/useSubscription'
 import EntityModal, { EntityField } from '../../components/common/EntityModal'
 import { ReportHeader, ReportHero, BigSearch } from '../../components/reports/ReportKit'
 import { BossSwitcher, FlagAvatar, Chip } from '../../components/boss/BossKit'
@@ -96,10 +96,69 @@ function EditSubscriptionModal({ row, onClose }) {
         </EntityField>
       </div>
       <CouponField row={row} />
+      <SpecialPriceField row={row} />
       <EntityField label={t('Nota')} hint={t('La ve el dueño en Ajustes › Tu plan')}>
         <textarea rows={2} {...register('note')} className={inputCls} placeholder={t('Paga todos los 15 por Yape…')} />
       </EntityField>
     </EntityModal>
+  )
+}
+
+const SPECIAL_FIELDS = [['monthly', 'Mes a mes'], ['quarterly', 'Cada 3 meses'], ['semiannual', 'Cada 6 meses'], ['yearly', 'Una vez al año']]
+
+/**
+ * «Precio especial» (API 1.39.0, nota 274): lo que paga ESTA cuenta en UN plan, un importe fijo por cada forma de
+ * pago, en su moneda. No depende de la lista: si la lista sube, el suyo no cambia. En otro plan paga el precio normal.
+ * Se guarda al momento, aparte del «Guardar cambios». Con precio especial el cupón no se aplica.
+ */
+function SpecialPriceField({ row }) {
+  const t = useT()
+  const save = useSetSpecialPrice()
+  const [plan, setPlan] = useState(row.specialPlan ?? '')
+  const [vals, setVals] = useState(() => Object.fromEntries(SPECIAL_FIELDS.map(([k]) => [k, row.specialPrices?.[k.toUpperCase()] ?? ''])))
+  const who = row.businessName || row.ownerName || row.ownerEmail
+  const num = (v) => (String(v).trim() === '' ? null : Number(String(v).replace(',', '.')))
+  const valid = !plan || SPECIAL_FIELDS.every(([k]) => { const n = num(vals[k]); return n != null && Number.isFinite(n) && n > 0 })
+  const apply = async (clear = false) => {
+    try {
+      await save.mutateAsync({ ownerId: row.ownerId, data: clear || !plan ? { plan: null }
+        : { plan, ...Object.fromEntries(SPECIAL_FIELDS.map(([k]) => [k, num(vals[k])])) } })
+      if (clear) { setPlan(''); setVals(Object.fromEntries(SPECIAL_FIELDS.map(([k]) => [k, '']))) }
+      toast.success(clear || !plan ? t('{name}: precio especial quitado', { name: who }) : t('{name}: precio especial guardado', { name: who }))
+    } catch (err) { toast.error(getErrorMessage(err)) }
+  }
+  return (
+    <EntityField label={t('Precio especial')} hint={t('Importe fijo por cada forma de pago, solo en ese plan y en la moneda de la cuenta. No depende de la lista. Con precio especial el cupón no se aplica.')}>
+      <div className="space-y-2" data-testid="special-price-field">
+        <select value={plan} onChange={(e) => setPlan(e.target.value)} className={inputCls} data-testid="special-plan">
+          <option value="">{t('Sin precio especial')}</option>
+          {['BASIC', 'PRO', 'AI'].map((p) => <option key={p} value={p}>{p}</option>)}
+        </select>
+        {plan && (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {SPECIAL_FIELDS.map(([k, label]) => (
+              <label key={k} className="block">
+                <span className="text-[11px] font-semibold text-gray-500">{t(label)}</span>
+                <input type="text" inputMode="decimal" value={vals[k]} onChange={(e) => setVals((v) => ({ ...v, [k]: e.target.value }))}
+                  className={inputCls} data-testid={`special-${k}`} />
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="flex gap-2">
+          <button type="button" onClick={() => apply(false)} disabled={save.isPending || !plan || !valid} data-testid="special-save"
+            className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+            {save.isPending ? <Loader2 size={13} className="animate-spin" /> : null} {t('Guardar precio especial')}
+          </button>
+          {row.specialPlan && (
+            <button type="button" onClick={() => apply(true)} disabled={save.isPending}
+              className="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+              {t('Quitar')}
+            </button>
+          )}
+        </div>
+      </div>
+    </EntityField>
   )
 }
 

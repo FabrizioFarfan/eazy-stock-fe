@@ -21,6 +21,14 @@ export function formatDay(str) {
   return new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(d)
 }
 
+/** «15 de diciembre de 2027»: la fecha entera, sin abreviar (nota 274); null si no hay fecha. */
+export function longDay(str) {
+  if (!str) return null
+  const d = new Date(str)
+  if (Number.isNaN(d.getTime())) return null
+  return new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(d)
+}
+
 /** Tono visual por estado. */
 export const STATUS_TONE = {
   TRIAL:     'blue',

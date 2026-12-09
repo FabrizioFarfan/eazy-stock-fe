@@ -18,6 +18,17 @@ export const billingApi = {
   // hoy; 402 PAYMENT_FAILED si el cobro falla y no cambia nada) o, con tarjeta guardada en la
   // prueba, el precio del primer cobro (sin cobrar). Mismas reglas de keep. Sin nada en Stripe → 409.
   changePlan: (data) => api.post('/billing/change-plan', data),
+  // API 1.39.0 (nota 274): lo que ESTA cuenta paga en cada plan y período (precio especial o cupón ya
+  // aplicados): { currency, currentPlan, currentInterval, paysByCard, cardOnFile, trial, specialPlan, couponName,
+  //   plans: [{ plan, special, options: [{ interval, months, listTotal, total, perMonth, savingsYear, special,
+  //   couponApplied, chargeAt, renewsAt }] }] }. El botón enseña `total` y Stripe cobra ese mismo importe.
+  options: () => api.get('/billing/options'),
+  // Ya pagando: qué pasa hoy si cambia → { newTotal, dueToday, creditUnused, chargeAt, renewsAt, chargesNow }
+  // (dueToday / creditUnused en null si Stripe no lo pudo calcular).
+  changePreview: (plan, interval) => api.get('/billing/change-preview', { params: { plan, interval } }),
+  // Al volver de Stripe (?session_id=): { status: 'PAID'|'CARD_SAVED'|'PENDING', plan, interval, amount, currency,
+  //   receiptUrl, nextChargeAt }
+  checkoutResult: (sessionId) => api.get('/billing/checkout-result', { params: { sessionId } }),
   // → { url } (portal del cliente: tarjeta, facturas, cancelar)
   portal:   () => api.post('/billing/portal'),
 }
