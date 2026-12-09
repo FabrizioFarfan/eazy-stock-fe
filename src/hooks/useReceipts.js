@@ -114,6 +114,15 @@ export function useMarkReceiptLot() {
   })
 }
 
+/** Ver/corregir el vencimiento de lo que entró en una recepción ya guardada. */
+export function useUpdateReceiptExpiry() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, items }) => receiptsApi.updateExpiry(id, items).then((r) => r.data.data),
+    onSuccess: (_, vars) => invalidateAfterReceiptChange(qc, vars.supplierId),
+  })
+}
+
 /** Corregir el número de factura / guía de una recepción ya registrada. */
 export function useUpdateReceiptReference() {
   const qc = useQueryClient()

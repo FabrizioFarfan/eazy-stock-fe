@@ -216,6 +216,7 @@ export default function StockPage() {
                 {t('Las compras de mercadería a tus proveedores. Cada recepción registra qué productos llegaron, a qué costo y cómo se pagó: al contado (no genera deuda) o a crédito (se suma a la cuenta por pagar del proveedor — la ves en Cuentas). Responde "¿qué me llegó y qué le debo a cada proveedor?".')}
               </p>
               <p className="mt-1">
+                {t('En cada producto de la recepción puedes anotar cuándo vence, sin ir a Productos: escribe la fecha como viene en el envase (31/03/27 o solo 03/27) o toca +6 meses, +1 año o +2 años; con Tab pasas al siguiente. Después se ve y se cambia abriendo la recepción.')}{' '}
                 {t('Busca un producto para ver solo las recepciones donde te llegó.')}{' '}
                 {t('Puedes buscar por número de factura/guía y filtrar por modalidad. Las fechas se interpretan en tu zona horaria: si filtras "hoy" verás las recepciones de tu día, no del servidor.')}
               </p>

@@ -9,6 +9,7 @@ import { supplierChanges, adoptFields } from '../../utils/supplierChanges'
 import { useAuth } from '../../context/AuthContext'
 import { purchasePriceChanges, decisionFields } from '../../utils/purchasePriceChanges'
 import PriceInput from '../inputs/PriceInput'
+import ExpiryField from './ExpiryField'
 import { formatPrice } from '../../utils/formatMoney'
 import { formatQty } from '../../utils/quantity'
 import { getErrorMessage } from '../../utils/handleApiError'
@@ -38,6 +39,9 @@ export default function ReceiptCostPanel({ receipt, onDone, onCancel }) {
     // Proveedor habitual del producto (no el de la recepción): si es otro, al guardar se pregunta si cambia.
     supplierId: m.supplierId,
     supplierName: m.supplierName,
+    // Vencimiento que anotó quien recibió (o vacío): el dueño lo ve y lo puede poner aquí.
+    expiryOriginal: m.expirationDate ?? '',
+    expiry: m.expirationDate ?? '',
   })))
   const [paymentMode, setPaymentMode] = useState('CASH')
   const [totalAmount, setTotalAmount] = useState(null)
@@ -62,6 +66,7 @@ export default function ReceiptCostPanel({ receipt, onDone, onCancel }) {
 
   const submit = async () => {
     setError(null)
+    if (lines.some((l) => l.expiryInvalid)) { setError(t('Revisa la fecha de vencimiento marcada en rojo (o bórrala).')); return }
     const missing = lines.find((l) => l.unitCost == null || !Number.isFinite(Number(l.unitCost)) || Number(l.unitCost) < 0)
     if (missing) { setError(t('Falta el costo de {name}', { name: missing.productName })); return }
     if (!finalTotal || finalTotal <= 0) { setError(t('Ingresá el monto total de la compra')); return }
@@ -93,7 +98,7 @@ export default function ReceiptCostPanel({ receipt, onDone, onCancel }) {
         id: receipt.id,
         supplierId: receipt.supplierId,
         data: {
-          items: lines.map((l) => ({ productId: l.productId, unitCost: Number(l.unitCost), salePrice: null, ...decisionFields(decisions, l.productId), ...adoptFields(supplierDecisionsRef.current, l.productId) })),
+          items: lines.map((l) => ({ productId: l.productId, unitCost: Number(l.unitCost), salePrice: null, ...decisionFields(decisions, l.productId), ...adoptFields(supplierDecisionsRef.current, l.productId), ...(l.expiry && l.expiry !== l.expiryOriginal ? { expirationDate: l.expiry } : {}) })),
           totalAmount: Math.round(finalTotal * 100) / 100,
           paymentMode,
           referenceDocument: reference.trim() || null,
@@ -131,6 +136,10 @@ export default function ReceiptCostPanel({ receipt, onDone, onCancel }) {
               <p className="text-right text-sm font-semibold text-gray-900">
                 {formatPrice(Number(l.unitCost ?? 0) * l.quantity)}
               </p>
+            </div>
+            <div className="mt-2">
+              <ExpiryField compact group="receipt-cost" value={l.expiry}
+                onChange={(iso, bad) => setLines((prev) => prev.map((x) => x.productId === l.productId ? { ...x, expiry: iso, expiryInvalid: bad } : x))} />
             </div>
           </div>
         ))}

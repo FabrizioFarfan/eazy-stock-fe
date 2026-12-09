@@ -13,6 +13,8 @@ import PriceChangeModal from './PriceChangeModal'
 import SupplierChangeModal from './SupplierChangeModal'
 import ReceiptParameters from './ReceiptParameters'
 import LotFields from './LotFields'
+import ExpiryField from './ExpiryField'
+import { expiryFields } from '../../utils/expiryInput'
 import { attributesDelta } from '../../utils/parameters'
 import { purchasePriceChanges, decisionFields } from '../../utils/purchasePriceChanges'
 import { supplierChanges, adoptFields } from '../../utils/supplierChanges'
@@ -268,6 +270,18 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
   // Esta compra viene distinta (William: martillos con sacapuntas): va a su lote; lo que ya había no cambia.
   const toggleLot = (id) => setItems((prev) => prev.map((i) => i.product.id === id
     ? { ...i, lotOpen: !i.lotOpen, ...(i.lotOpen ? { lot: null } : {}) } : i))
+  // Vencimiento de lo que entra en esta línea (William, 9-dic-2026). Vacío = no se toca nada.
+  const patchItem = (id, patch) => setItems((prev) => prev.map((i) => i.product.id === id ? { ...i, ...patch } : i))
+  const changeExpiry = (id, expiry, expiryInvalid) => patchItem(id, { expiry, expiryInvalid })
+  // «Más» de la línea: stock mínimo y código de barras sin ir a Productos.
+  const moreFields = (i) => {
+    if (!i.moreOpen) return {}
+    const out = {}
+    if (i.minStock != null && Number(i.minStock) !== Number(i.product.minStock ?? 0)) out.minStock = Number(i.minStock)
+    const barcode = (i.barcode ?? '').trim()
+    if (barcode && barcode !== (i.product.barcode ?? '')) out.barcode = barcode
+    return out
+  }
   const changeLineLotParams = (id, lot) => setItems((prev) => prev.map((i) => i.product.id === id ? { ...i, lot } : i))
   const parameterChanges = items.filter((i) => Object.keys(attributesDelta(i.product.attributes, lineAttributes(i))).length > 0).length
 
@@ -333,11 +347,16 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
       return
     }
 
+    if (items.some((i) => i.expiryInvalid)) {
+      setError(t('Revisa la fecha de vencimiento marcada en rojo (o bórrala).'))
+      return
+    }
+
     if (simple) {
       try {
         await createSimple.mutateAsync({
           supplierId: supplier.id,
-          items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
+          items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity, ...expiryFields(i.product, i.expiry, i.expiryChoice) })),
           referenceDocument: referenceDocument.trim() || null,
           notes:             notes.trim() || null,
         })
@@ -390,6 +409,8 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
             ...(Object.keys(attributesDelta(i.product.attributes, lineAttributes(i))).length > 0
               ? { parameters: attributesDelta(i.product.attributes, lineAttributes(i)) } : {}),
             ...(i.lot && Object.keys(i.lot).length > 0 ? { lot: i.lot } : {}),
+            ...expiryFields(i.product, i.expiry, i.expiryChoice),
+            ...(can('canManageProducts') ? moreFields(i) : {}),
           })),
           totalAmount:       finalTotal,
           paymentMode,
@@ -643,14 +664,19 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
                           </div>
 
                           {simple ? (
-                            <div className="mt-2 max-w-xs">
-                              <QuantityInput
+                            <div className="mt-2">
+                              <div className="max-w-xs"><QuantityInput
                                 ref={(el) => { qtyRefs.current[it.product.id] = el }}
                                 value={it.quantity}
                                 onChange={(v) => changeQty(it.product.id, v)}
                                 unit={it.product.unit || t('unidad')}
                                 maxDecimals={3}
-                              />
+                              /></div>
+                              <div className="mt-2">
+                                <ExpiryField product={it.product} value={it.expiry} choice={it.expiryChoice} group="receipt-lines"
+                                onChange={(iso, bad) => changeExpiry(it.product.id, iso, bad)}
+                                onChoice={(c) => patchItem(it.product.id, { expiryChoice: c })} />
+                              </div>
                             </div>
                           ) : (<>
                           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -669,6 +695,11 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
                             <div className="flex items-center justify-end text-sm font-semibold text-gray-900 sm:justify-end">
                               {formatPrice((Number(it.quantity) || 0) * Number(it.unitCost ?? 0))}
                             </div>
+                          </div>
+                          <div className="mt-2">
+                            <ExpiryField product={it.product} value={it.expiry} choice={it.expiryChoice} group="receipt-lines"
+                              onChange={(iso, bad) => changeExpiry(it.product.id, iso, bad)}
+                              onChoice={(c) => patchItem(it.product.id, { expiryChoice: c })} />
                           </div>
                           {/* Venta y margen EN VIVO con el costo tipeado: si el
                               proveedor subió el precio, acá mismo se decide (y ve)
@@ -723,6 +754,30 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
                                 <div className="mt-1.5 rounded-lg bg-violet-50/60 p-2.5">
                                   <p className="mb-2 text-xs text-gray-600">{t('Entra como lote aparte, al mismo precio. Lo que ya tienes de este producto no cambia, y al vender se elige de cuál.')}</p>
                                   <LotFields value={it.lot ?? {}} onChange={(lot) => changeLineLotParams(it.product.id, lot)} lots={it.product.lots ?? []} />
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          {can('canManageProducts') && (
+                            <div className="mt-1.5" data-testid="receipt-line-more">
+                              <button type="button" tabIndex={-1} onClick={() => patchItem(it.product.id, { moreOpen: !it.moreOpen })}
+                                aria-expanded={!!it.moreOpen} data-testid="receipt-line-more-toggle"
+                                className="flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-gray-700">
+                                {t('Más')} {it.moreOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                              </button>
+                              {it.moreOpen && (
+                                <div className="mt-1.5 grid grid-cols-1 gap-2 rounded-lg bg-white p-2.5 sm:grid-cols-2">
+                                  <QuantityInput label={t('Stock mínimo')} unit={it.product.unit || t('unidad')} maxDecimals={3}
+                                    value={it.minStock ?? Number(it.product.minStock ?? 0)}
+                                    onChange={(v) => patchItem(it.product.id, { minStock: v })} />
+                                  <label className="block text-sm">
+                                    <span className="mb-1 block text-xs font-medium text-gray-600">{t('Código de barras')}</span>
+                                    <input type="text" maxLength={64} data-testid="receipt-line-barcode"
+                                      value={it.barcode ?? it.product.barcode ?? ''}
+                                      onChange={(e) => patchItem(it.product.id, { barcode: e.target.value })}
+                                      className={inputCls} />
+                                  </label>
+                                  <p className="text-[11px] text-gray-400 sm:col-span-2">{t('Se guardan en el producto al registrar la recepción.')}</p>
                                 </div>
                               )}
                             </div>

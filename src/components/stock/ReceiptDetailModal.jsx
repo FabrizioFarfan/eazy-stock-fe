@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { X, Truck, Loader2, FileText, Pencil, Trash2, AlertTriangle, ArrowRight, Check, Undo2, SlidersHorizontal } from 'lucide-react'
+import { X, Truck, Loader2, FileText, Pencil, Trash2, AlertTriangle, ArrowRight, Check, Undo2, SlidersHorizontal, CalendarClock } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../../context/AuthContext'
 import {
@@ -11,6 +11,8 @@ import ReceiptReturnPanel from './ReceiptReturnPanel'
 import ReceiptCostPanel from './ReceiptCostPanel'
 import ReceiptParametersPanel from './ReceiptParametersPanel'
 import ReceiptLotPanel from './ReceiptLotPanel'
+import ReceiptExpiryPanel from './ReceiptExpiryPanel'
+import { formatNumericDate } from '../../utils/formatDate'
 import { formatAmount, formatPrice } from '../../utils/formatMoney'
 import { formatQty } from '../../utils/quantity'
 import { getErrorMessage } from '../../utils/handleApiError'
@@ -47,6 +49,7 @@ export default function ReceiptDetailModal({ receiptId, onClose }) {
   const [costing, setCosting] = useState(false)
   const [editingParams, setEditingParams] = useState(false)
   const [lotFor, setLotFor] = useState(null)
+  const [editingExpiry, setEditingExpiry] = useState(false)
 
   // ── Cambiar número ──
   const [editingRef, setEditingRef] = useState(false)
@@ -206,6 +209,8 @@ export default function ReceiptDetailModal({ receiptId, onClose }) {
               onDone={() => setReturning(false)} onCancel={() => setReturning(false)} />
           ) : lotFor && (receipt.movements ?? []).some((m) => m.id === lotFor) ? (
             <ReceiptLotPanel receipt={receipt} movement={receipt.movements.find((m) => m.id === lotFor)} onDone={() => setLotFor(null)} />
+          ) : editingExpiry ? (
+            <ReceiptExpiryPanel receipt={receipt} onDone={() => setEditingExpiry(false)} />
           ) : editingParams ? (
             <ReceiptParametersPanel receipt={receipt}
               onDone={() => setEditingParams(false)} onCancel={() => setEditingParams(false)} />
@@ -305,6 +310,11 @@ export default function ReceiptDetailModal({ receiptId, onClose }) {
                         <p className="font-medium text-gray-900">{m.productName}</p>
                         <p className="font-mono text-xs text-gray-400">{m.productSku}</p>
                         {m.lotLabel && <p className="mt-0.5 text-xs font-semibold text-violet-700" data-testid="receipt-line-lot-label">{m.lotLabel}</p>}
+                        {m.expirationDate && (
+                          <p className="mt-0.5 text-xs font-medium text-gray-600" data-testid="receipt-line-expiry">
+                            {t('Vence el {date}', { date: formatNumericDate(m.expirationDate, 'dd/MM/yyyy') })}
+                          </p>
+                        )}
                         {can('canManageProducts') && (
                           <button type="button" onClick={() => setLotFor(m.id)} data-testid="receipt-line-lot-open" className="mt-0.5 text-xs font-semibold text-blue-600 hover:underline">
                             {m.lotLabel ? t('Cambiar el lote') : t('Venía distinta')}
@@ -323,6 +333,13 @@ export default function ReceiptDetailModal({ receiptId, onClose }) {
                   ))}
                 </tbody>
               </table>
+
+              {can('canReceiveMerchandise') && (
+                <button type="button" onClick={() => setEditingExpiry(true)} data-testid="receipt-expiry-open"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                  <CalendarClock size={15} /> {(receipt.movements ?? []).some((m) => m.expirationDate) ? t('Cambiar fechas de vencimiento') : t('Poner fechas de vencimiento')}
+                </button>
+              )}
 
               {can('canManageProducts') && (
                 <button type="button" onClick={() => setEditingParams(true)} data-testid="receipt-params-open"

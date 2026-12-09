@@ -14,6 +14,8 @@ export const receiptsApi = {
   updateParameters: (id, items)           => api.put(`/receipts/${id}/parameters`, { items }),
   // Lo que entró en esta factura pasa a un lote (parameters vacío lo quita)
   markLot:          (id, data)            => api.put(`/receipts/${id}/lots`, data),
+  // Vencimiento de las líneas. body: { items: [{ productId, expirationDate|null, updateProduct }] }
+  updateExpiry:     (id, items)           => api.put(`/receipts/${id}/expiry`, { items }),
   returnItems:     (id, data)            => api.post(`/receipts/${id}/returns`, data),
   // Entrada simple del vendedor (sin precios). body: { supplierId, items: [{ productId, quantity }], referenceDocument, notes }
   createSimple:    (data)                => api.post('/receipts/simple', data),
