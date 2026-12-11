@@ -3,6 +3,11 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.56.0 — 2026-12-11 (William/Frank: «Con factura» en Excel)
+
+- **Stock › Con factura › «Excel»**: descargar el listado (solo los que tienen factura, o todos los productos para rellenar) y, el dueño, subir el Excel con la columna «Con factura» rellenada. Antes de guardar se ve qué cambia, qué queda igual y qué filas tienen problema; nada se guarda hasta confirmar. Requiere API 1.42.0.
+- **Exportar productos**: columna nueva «Stock con factura».
+
 ## 1.55.0 — 2026-12-11 (Frank: precio especial, aviso del menú, «Con factura» desde un parámetro y para varios, sin Sí/No en la venta, modo oscuro)
 
 - **Cuenta con precio especial: solo ve su plan.** En Ajustes › Tu plan, una cuenta con precio especial (William, Pro) ya no ve los otros planes: solo el suyo, con su precio y el de lista tachado, y una línea que lo explica.

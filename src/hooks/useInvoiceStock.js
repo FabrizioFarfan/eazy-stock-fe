@@ -61,3 +61,16 @@ export function useInvoiceFromParameter() {
     },
   })
 }
+
+/** Subir el Excel de «Con factura» (API 1.42.0). { file, apply }: apply = false solo dice qué cambiaría. */
+export function useInvoiceExcelUpload() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ file, apply }) => invoiceStockApi.excelUpload(file, apply).then((r) => r.data.data),
+    onSuccess: (data) => {
+      if (!data?.applied) return
+      qc.invalidateQueries({ queryKey: [INVOICE_STOCK_KEY] })
+      qc.invalidateQueries({ queryKey: [PRODUCTS_KEY] })
+    },
+  })
+}

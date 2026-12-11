@@ -30,6 +30,7 @@ const COLUMN_OPTIONS = [
   { key: 'purchasePrice',   label: 'Costo de compra',                def: true },
   { key: 'currentStock',    label: 'Stock actual',                   def: true },
   { key: 'minStock',        label: 'Stock mínimo',                   def: false },
+  { key: 'invoiceStock',    label: 'Stock con factura',              def: false },
   { key: 'priceIsVariable', label: 'Precio variable (Sí/No)',        def: false },
   { key: 'importNotes',     label: 'Notas de importación',           def: false },
   { key: 'createdAt',       label: 'Fecha de creación',              def: false },

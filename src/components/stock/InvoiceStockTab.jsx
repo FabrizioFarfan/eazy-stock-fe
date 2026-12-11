@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Search, ChevronLeft, ChevronRight, FileCheck, X, AlertTriangle, History, SlidersHorizontal, Loader2, ShoppingCart, ListChecks } from 'lucide-react'
+import { Search, ChevronLeft, ChevronRight, FileCheck, X, AlertTriangle, History, SlidersHorizontal, Loader2, ShoppingCart, ListChecks, FileSpreadsheet, Download, Upload } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { useInvoiceStock, useInvoiceStockSummary, useInvoiceStockMovements, useAdjustInvoiceStock, useInvoiceFromParameterPreview, useInvoiceFromParameter } from '../../hooks/useInvoiceStock'
+import { useInvoiceStock, useInvoiceStockSummary, useInvoiceStockMovements, useAdjustInvoiceStock, useInvoiceFromParameterPreview, useInvoiceFromParameter, useInvoiceExcelUpload } from '../../hooks/useInvoiceStock'
 import { useParameters } from '../../hooks/useParameters'
 import { useSuppliers } from '../../hooks/useSuppliers'
 import { useCategories } from '../../hooks/useCategories'
@@ -14,6 +14,7 @@ import { formatNumericDate } from '../../utils/formatDate'
 import { getErrorMessage } from '../../utils/handleApiError'
 import { INVOICE_MOVE_LABEL } from '../../utils/invoiceStock'
 import { useT } from '../../i18n'
+import { invoiceStockApi } from '../../services/endpoints/invoiceStock'
 
 const PAGE_SIZE = 50
 const MAX_SELECTED = 40
@@ -46,6 +47,7 @@ export default function InvoiceStockTab() {
   const [historyOf, setHistoryOf] = useState(null)
   const [adjusting, setAdjusting] = useState(null)
   const [loadingFrom, setLoadingFrom] = useState(false)
+  const [excelOpen, setExcelOpen] = useState(false)
   // «Poner factura a varios» (Frank, 11-dic-2026): el dueño escribe en la misma lista cuánto tiene con factura de cada
   // producto (o «Todo» = su stock) y guarda todos los cambios de una vez. edits: productId → { value, row }.
   const [bulk, setBulk] = useState(false)
@@ -150,6 +152,11 @@ export default function InvoiceStockTab() {
             </p>
           </div>
         </div>
+        <button type="button" onClick={() => setExcelOpen(true)} data-testid="invoice-excel-open"
+          className="flex flex-shrink-0 items-center gap-2 rounded-xl border border-sky-200 bg-white px-3 py-2 text-left text-xs font-semibold text-sky-800 transition-colors hover:bg-sky-50">
+          <FileSpreadsheet size={14} className="flex-shrink-0" />
+          {t('Excel')}
+        </button>
         {isOwner && yesNoParameters.length > 0 && (
           <button type="button" onClick={() => setLoadingFrom(true)} data-testid="invoice-from-parameter"
             className="flex flex-shrink-0 items-center gap-2 rounded-xl border border-sky-200 bg-white px-3 py-2 text-left text-xs font-semibold text-sky-800 transition-colors hover:bg-sky-50">
@@ -378,6 +385,7 @@ export default function InvoiceStockTab() {
 
       {historyOf && <HistoryModal row={historyOf} onClose={() => setHistoryOf(null)} />}
       {adjusting && <AdjustModal row={adjusting} onClose={() => setAdjusting(null)} />}
+      {excelOpen && <ExcelModal isOwner={isOwner} onClose={() => setExcelOpen(false)} />}
       {loadingFrom && <FromParameterModal parameters={yesNoParameters} onClose={() => setLoadingFrom(false)} />}
     </div>
   )
@@ -444,6 +452,128 @@ function FromParameterModal({ parameters, onClose }) {
             {load.isPending && <Loader2 size={15} className="animate-spin" />}
             {n === 0 ? t('No hay nada que cargar') : t('Cargar {n} productos', { n })}
           </button>
+        </div>
+      </div>
+    </Shell>
+  )
+}
+
+/**
+ * «Con factura» en Excel (William; Frank, 11-dic-2026). Bajar: lo que hay con factura, o todos los productos para
+ * rellenar. Subir (solo el dueño): primero se enseña qué cambiaría; nada se guarda hasta confirmar.
+ */
+function ExcelModal({ isOwner, onClose }) {
+  const t = useT()
+  const upload = useInvoiceExcelUpload()
+  const [downloading, setDownloading] = useState(null)
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [error, setError] = useState(null)
+  const download = async (all) => {
+    setDownloading(all ? 'all' : 'with')
+    setError(null)
+    try {
+      const res = await invoiceStockApi.excel(all)
+      const url = URL.createObjectURL(res.data)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = all ? 'con-factura-todos.xlsx' : 'con-factura.xlsx'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch {
+      setError(t('No se pudo descargar el Excel. Inténtalo otra vez.'))
+    } finally {
+      setDownloading(null)
+    }
+  }
+  const pick = async (f) => {
+    setFile(f ?? null)
+    setPreview(null)
+    setError(null)
+    if (!f) return
+    try {
+      setPreview(await upload.mutateAsync({ file: f, apply: false }))
+    } catch (err) {
+      setError(getErrorMessage(err))
+    }
+  }
+  const confirm = async () => {
+    setError(null)
+    try {
+      const done = await upload.mutateAsync({ file, apply: true })
+      toast.success(t('{n} producto(s) actualizados', { n: done.toChange }))
+      onClose()
+    } catch (err) {
+      setError(getErrorMessage(err))
+    }
+  }
+  const dlBtn = 'flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50'
+  return (
+    <Shell title={t('Con factura en Excel')} subtitle={t('Baja el listado, o rellénalo en Excel y súbelo.')} onClose={onClose}>
+      <div className="flex flex-col gap-5" data-testid="invoice-excel-modal">
+        <div>
+          <p className="text-sm font-semibold text-gray-800">{t('1. Descargar')}</p>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button type="button" onClick={() => download(false)} disabled={!!downloading} data-testid="invoice-excel-download-with" className={dlBtn}>
+              {downloading === 'with' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} {t('Solo los que tienen factura')}
+            </button>
+            <button type="button" onClick={() => download(true)} disabled={!!downloading} data-testid="invoice-excel-download-all" className={dlBtn}>
+              {downloading === 'all' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} {t('Todos mis productos (para rellenar)')}
+            </button>
+          </div>
+        </div>
+        {isOwner && (
+          <div>
+            <p className="text-sm font-semibold text-gray-800">{t('2. Subir el Excel rellenado')}</p>
+            <p className="mt-1 text-xs text-gray-600">{t('En la columna «Con factura» escribe cuántos tienes con factura de cada producto. No cambies el SKU. La celda vacía no toca ese producto. Tu stock de siempre no cambia.')}</p>
+            <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-sky-300 bg-sky-50 px-3 py-4 text-sm font-semibold text-sky-800 hover:bg-sky-100">
+              <Upload size={15} /> <span className="truncate">{file ? file.name : t('Elegir archivo (.xlsx)')}</span>
+              <input type="file" accept=".xlsx,.xls" className="hidden" data-testid="invoice-excel-file"
+                onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+            </label>
+            {upload.isPending && !preview && <div className="mt-3 h-20 animate-pulse rounded-xl bg-gray-100" />}
+            {preview && (
+              <div className="mt-3 flex flex-col gap-3" data-testid="invoice-excel-preview">
+                <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                  <div className="rounded-xl bg-sky-50 px-3 py-2"><p className="text-gray-500">{t('Cambian')}</p><p className="text-lg font-bold text-sky-700">{preview.toChange}</p></div>
+                  <div className="rounded-xl bg-gray-50 px-3 py-2"><p className="text-gray-500">{t('Ya estaban igual')}</p><p className="text-lg font-bold text-gray-800">{preview.unchanged}</p></div>
+                  <div className="rounded-xl bg-gray-50 px-3 py-2"><p className="text-gray-500">{t('Celda vacía')}</p><p className="text-lg font-bold text-gray-800">{preview.blank}</p></div>
+                  <div className="rounded-xl bg-gray-50 px-3 py-2"><p className="text-gray-500">{t('Con problema')}</p><p className={`text-lg font-bold ${preview.problemCount > 0 ? 'text-red-600' : 'text-gray-800'}`}>{preview.problemCount}</p></div>
+                </div>
+                {preview.changes.length > 0 && (
+                  <ul className="max-h-40 divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-200 text-sm">
+                    {preview.changes.map((c) => (
+                      <li key={c.sku} className="flex items-center justify-between gap-3 px-3 py-1.5">
+                        <span className="min-w-0 truncate text-gray-800"><span className="font-mono text-xs text-gray-400">{c.sku}</span> {c.name}</span>
+                        <span className="flex-shrink-0 whitespace-nowrap text-gray-500">{formatQty(c.before)} → <b className="text-sky-700">{formatQty(c.after)}</b>{c.overStock && <span className="ml-1 text-amber-600" title={t('Más con factura que en stock')}>⚠</span>}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {preview.problemCount > 0 && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                    <p className="font-semibold">{t('Estas filas no se cargan (el resto sí):')}</p>
+                    <ul className="mt-1 max-h-28 overflow-y-auto">
+                      {preview.problems.map((x) => <li key={x.row}>{t('Fila {n}', { n: x.row })} · <span className="font-mono">{x.sku}</span> · {x.reason}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50">{t('Cerrar')}</button>
+          {isOwner && preview && (
+            <button type="button" onClick={confirm} disabled={preview.toChange === 0 || upload.isPending} data-testid="invoice-excel-confirm"
+              className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+              {upload.isPending && <Loader2 size={15} className="animate-spin" />}
+              {preview.toChange === 0 ? t('No hay nada que cambiar') : t('Guardar {n} cambios', { n: preview.toChange })}
+            </button>
+          )}
         </div>
       </div>
     </Shell>

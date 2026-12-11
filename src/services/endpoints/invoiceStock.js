@@ -12,4 +12,11 @@ export const invoiceStockApi = {
   // API 1.41.0: cargar desde un parámetro Sí/No del negocio. GET = vista previa, POST = cargar (solo el dueño).
   fromParameterPreview: (parameterId) => api.get('/stock/invoice/from-parameter', { params: { parameterId } }),
   fromParameter:        (parameterId) => api.post('/stock/invoice/from-parameter', null, { params: { parameterId } }),
+  // API 1.42.0: el listado en Excel (all = todos los productos, para rellenar) y subirlo rellenado (solo el dueño).
+  excel:       (all) => api.get('/stock/invoice/excel', { params: { all }, responseType: 'blob' }),
+  excelUpload: (file, apply) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post('/stock/invoice/excel', form, { params: { apply }, headers: { 'Content-Type': 'multipart/form-data' } })
+  },
 }
