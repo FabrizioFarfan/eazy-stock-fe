@@ -3,6 +3,11 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.54.0 — 2026-12-11 (nota 276: PRECIOS NUEVOS DE LISTA)
+
+- **Precios nuevos de Basic y Pro** en los cuatro períodos, en toda la web (franja de precios del Inicio, /planes, registro, comparativa y datos para buscadores). Soles: Basic 29.90 · 80.90 · 152.90 · 286.90; Pro 63.90 · 172.90 · 325.90 · 613.90. Dólares: Basic 8.90 · 23.90 · 45.90 · 85.90; Pro 18.90 · 50.90 · 96.90 · 181.90. «Ahorras…» y «equivale a… al mes» se calculan con estos importes. El plan AI no cambia.
+- Dentro del panel («Tu plan», aviso del menú, Boss) los importes vienen de la API 1.40.0. Una cuenta con precio especial sigue pagando lo mismo: solo cambia el precio tachado.
+
 ## 1.53.0 — 2026-12-10 (William, nota 274: PAGAR POR PERÍODO CON DESCUENTO, QUE SE ENTIENDA SOLO)
 
 - **Cuatro formas de pagar, todas a la vista** (ya no hay interruptor ni pestañas): tarjetas grandes «Mes a mes», «Cada 3 meses» (−10 %), **«Cada 6 meses» (−15 %, nueva)** y «Una vez al año» (−20 %). Cada una dice lo que se paga HOY en grande, «equivale a S/ … al mes», el ahorro en dinero («Ahorras S/ … al año») y cuándo vuelve a cobrarse, con la fecha entera. La anual lleva «La que más ahorra». Se toca y queda elegida. En el celular van una debajo de otra.

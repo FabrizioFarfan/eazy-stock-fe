@@ -99,7 +99,7 @@ export function moneyParts(amount, currency = 'PEN') {
   return { symbol: cur.symbol, number: n.toLocaleString(cur.locale, { minimumFractionDigits: decimals, maximumFractionDigits: 2 }) }
 }
 
-/** «S/ 36» · «US$ 9.90» · «S/ 1,334»: decimales solo si los hay. */
+/** «S/ 29.90» · «US$ 8.90» · «S/ 1,334»: decimales solo si los hay. */
 export function fmtMoney(amount, currency = 'PEN') {
   const { symbol, number } = moneyParts(amount, currency)
   return `${symbol} ${number}`
@@ -161,10 +161,10 @@ export const PLANS = [
     key: 'basic',
     name: 'Basic',
     tagline: 'Para una tienda que quiere dejar el cuaderno.',
-    /** Totales a pagar de una vez por período (tabla de Frank, 20-oct-2026). */
+    /** Totales a pagar de una vez por período (tabla de Frank; Basic y Pro: lista nueva del 11-dic-2026, nota 276). */
     prices: {
-      PEN: { monthly: 36, quarterly: 97, semiannual: 183, yearly: 345 },
-      USD: { monthly: 9.90, quarterly: 26.70, semiannual: 50.40, yearly: 95 },
+      PEN: { monthly: 29.90, quarterly: 80.90, semiannual: 152.90, yearly: 286.90 },
+      USD: { monthly: 8.90, quarterly: 23.90, semiannual: 45.90, yearly: 85.90 },
     },
     tone: 'from-slate-500 to-slate-700',
     limits: [
@@ -188,8 +188,8 @@ export const PLANS = [
     name: 'Pro',
     tagline: 'Para el dueño con hasta 3 tiendas o un equipo grande.',
     prices: {
-      PEN: { monthly: 79, quarterly: 213, semiannual: 402, yearly: 758 },
-      USD: { monthly: 22.90, quarterly: 61.80, semiannual: 116.70, yearly: 219 },
+      PEN: { monthly: 63.90, quarterly: 172.90, semiannual: 325.90, yearly: 613.90 },
+      USD: { monthly: 18.90, quarterly: 50.90, semiannual: 96.90, yearly: 181.90 },
     },
     tone: 'from-blue-600 to-indigo-600',
     highlight: true,

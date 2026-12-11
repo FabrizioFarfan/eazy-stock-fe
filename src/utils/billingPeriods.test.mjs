@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { periodInfo, money2, optionOf, bestSaving, listOptions, payButton, statusLine, showPayNudge } from './billingPeriods.js'
 
 const WILLIAM = { plans: [{ plan: 'PRO', special: true, options: [
-  { interval: 'MONTHLY', months: 1, listTotal: 79, total: 19.9, perMonth: 19.9, savingsYear: null, special: true },
-  { interval: 'QUARTERLY', months: 3, listTotal: 213, total: 53.7, perMonth: 17.9, savingsYear: 24, special: true },
-  { interval: 'SEMIANNUAL', months: 6, listTotal: 402, total: 101.5, perMonth: 16.92, savingsYear: 35.8, special: true },
-  { interval: 'YEARLY', months: 12, listTotal: 758, total: 191, perMonth: 15.92, savingsYear: 47.8, special: true },
+  { interval: 'MONTHLY', months: 1, listTotal: 63.9, total: 19.9, perMonth: 19.9, savingsYear: null, special: true },
+  { interval: 'QUARTERLY', months: 3, listTotal: 172.9, total: 53.7, perMonth: 17.9, savingsYear: 24, special: true },
+  { interval: 'SEMIANNUAL', months: 6, listTotal: 325.9, total: 101.5, perMonth: 16.92, savingsYear: 35.8, special: true },
+  { interval: 'YEARLY', months: 12, listTotal: 613.9, total: 191, perMonth: 15.92, savingsYear: 47.8, special: true },
 ] }] }
 
 test('los cuatro períodos tienen nombre en simple', () => {
@@ -41,11 +41,11 @@ test('la que más ahorra es la anual', () => {
 })
 
 test('precios de lista de la web: mismas cuentas que el API', () => {
-  const o = listOptions({ monthly: 79, quarterly: 213, semiannual: 402, yearly: 758 })
+  const o = listOptions({ monthly: 63.9, quarterly: 172.9, semiannual: 325.9, yearly: 613.9 })
   assert.deepEqual(o.map((x) => x.interval), ['MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'YEARLY'])
-  assert.deepEqual(o.map((x) => x.savingsYear), [null, 96, 144, 190])
-  assert.equal(o[3].perMonth, 63.17)
-  assert.equal(listOptions({ monthly: 36, quarterly: 97, yearly: 345 }).length, 3)
+  assert.deepEqual(o.map((x) => x.savingsYear), [null, 75.2, 115, 152.9])
+  assert.equal(o[3].perMonth, 51.16)
+  assert.equal(listOptions({ monthly: 29.9, quarterly: 80.9, yearly: 286.9 }).length, 3)
 })
 
 test('línea de estado en simple', () => {
