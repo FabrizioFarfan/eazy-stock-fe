@@ -4,15 +4,12 @@ import {
   LayoutDashboard, Package, ShoppingCart, Plus,
   ArrowUpDown, BarChart2, Users, Building2,
   LogOut, Truck, Tag, FolderOpen, X, Settings, Bell, ChevronDown,
-  Wallet, HandCoins, FileText, Trophy, Scale, Crown, Award, MapPin, ShoppingBag, Store, SlidersHorizontal, PiggyBank,
+  Wallet, HandCoins, FileText, Trophy, Scale, Crown, Award, MapPin, ShoppingBag, Store, SlidersHorizontal,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import LogoutConfirm from '../components/common/LogoutConfirm'
 import { useT } from '../i18n'
 import { APP_VERSION } from '../utils/version'
-import { useSubscription } from '../hooks/useSubscription'
-import { showPayNudge } from '../utils/billingPeriods'
-import { YEARLY_DISCOUNT } from '../pages/landing/plans'
 
 const BOSS_ITEM = { icon: Crown, label: 'Panel Boss', path: '/boss' }
 // 30-oct-2026: visitas de la web pública (analítica propia)
@@ -106,9 +103,6 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
   const { user, can } = useAuth()
   const { pathname }          = useLocation()
   const t                     = useT()
-  // Aviso discreto mientras el dueño no ha puesto su forma de pago (nota 274); desaparece al pagar.
-  const { data: sub }         = useSubscription()
-  const payNudge              = showPayNudge(sub, user?.role)
 
   useEffect(() => {
     onClose()
@@ -270,14 +264,6 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
             })}
           </ul>
         </nav>
-
-        {payNudge && (
-          <NavLink to="/settings#plan" data-testid="pay-nudge"
-            className="mx-3 mb-2 flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100">
-            <PiggyBank size={15} className="flex-shrink-0 text-emerald-600" />
-            <span className="min-w-0 flex-1 leading-snug">{t('Elige cómo pagar y ahorra hasta {y} %', { y: YEARLY_DISCOUNT })}</span>
-          </NavLink>
-        )}
 
         {/* User footer */}
         <div className="border-t border-gray-200 p-3">

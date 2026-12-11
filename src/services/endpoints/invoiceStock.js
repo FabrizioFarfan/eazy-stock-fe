@@ -9,4 +9,7 @@ export const invoiceStockApi = {
   movements: (params) => api.get('/stock/invoice/movements', { params }),
   // El dueño fija la cantidad que queda. data: { productId, quantity, notes? }
   adjust:    (data)   => api.put('/stock/invoice/adjust', data),
+  // API 1.41.0: cargar desde un parámetro Sí/No del negocio. GET = vista previa, POST = cargar (solo el dueño).
+  fromParameterPreview: (parameterId) => api.get('/stock/invoice/from-parameter', { params: { parameterId } }),
+  fromParameter:        (parameterId) => api.post('/stock/invoice/from-parameter', null, { params: { parameterId } }),
 }

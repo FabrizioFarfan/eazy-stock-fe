@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { SALE_MARKS_ENABLED } from '../utils/saleMarks'
 import { Plus, SlidersHorizontal, Package, Pin, PinOff, ChevronUp, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { CatalogSwitcher, ReportHero, ReportHeader, BigSearch, NewButton, EntityCard } from '../components/reports/ReportKit'
@@ -123,10 +124,12 @@ export default function ParametersPage() {
               <p className="font-semibold text-gray-800">📌 {t('Tú decides cuáles se ven')}</p>
               <p className="mt-1">{t('En la ficha del producto solo salen los FIJADOS y los que ya tienen valor; los demás se añaden con «Añadir parámetro». Fija los que uses siempre y ordénalos con las flechas.')}</p>
             </div>
+            {SALE_MARKS_ENABLED && (
             <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
               <p className="font-semibold text-gray-800">🧾 {t('Sí / No que se marca en cada venta')}</p>
               <p className="mt-1">{t('Para lo que no depende del producto sino de la venta, como «Comisión socio». Crea un Sí/No y marca «Se marca en cada venta»: en Nueva venta cada línea trae su interruptor y en Ventas filtras por él y ves el total a pagar.')}</p>
             </div>
+            )}
             <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
               <p className="font-semibold text-gray-800">🧩 {t('Ya vienen unos de fábrica')}</p>
               <p className="mt-1">{t('Artesanal, Color, Material, Largo, Ancho, Alto, Peso y Capacidad. Edítalos, quítalos o crea los tuyos: los productos rellenan solo los que les sirven.')}</p>

@@ -657,6 +657,11 @@ html.dark .text-sky-800 { color: #bae6fd; }
 html.dark .text-sky-900 { color: #e0f2fe; }
 html.dark .bg-sky-50  { background-color: rgb(12 74 110 / 0.30); }
 html.dark .bg-sky-100 { background-color: rgb(12 74 110 / 0.42); }
+/* 11-dic-2026: `bg-sky-50/60` (cabecera y fila elegida de Stock › Con factura) es OTRA clase: sin mapear quedaba clara con letra clara. */
+html.dark .bg-sky-50\/60 { background-color: rgb(12 74 110 / 0.34); }
+html.dark .bg-gray-100\/70, html.dark .bg-gray-100\/80 { background-color: rgb(55 65 81 / 0.75); }
+html.dark .bg-orange-50\/50 { background-color: rgb(124 45 18 / 0.32); }
+html.dark .bg-violet-50\/60 { background-color: rgb(76 29 149 / 0.34); }
 html.dark .border-sky-100, html.dark .border-sky-200 { border-color: rgb(3 105 161 / 0.55); }
 html.dark .ring-sky-100, html.dark .ring-sky-200 { --tw-ring-color: rgb(3 105 161 / 0.55); }
 html.dark .hover\:bg-sky-50:hover { background-color: rgb(12 74 110 / 0.35); }

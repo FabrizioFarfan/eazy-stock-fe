@@ -38,7 +38,7 @@ import { useT } from '../i18n'
 import { priceWarnings } from '../utils/priceSanity'
 import { useParameters } from '../hooks/useParameters'
 import { adminBizParam } from '../utils/adminBiz'
-import { perSaleParams, lineMarks, toggleMark, marksField } from '../utils/saleMarks'
+import { activeSaleMarkParams, lineMarks, toggleMark, marksField } from '../utils/saleMarks'
 import { invoiceShortages } from '../utils/invoiceStock'
 
 // Aggregate amounts (sale totals, discount totals) come back rounded to 2
@@ -893,7 +893,7 @@ export default function NewSalePage({ correction = null }) {
   const productSearch = useProductSearch(debouncedSearch)
   // Sí/No que se marcan en cada venta (Comisión socio): cada línea del carrito trae su interruptor.
   const { data: allParams } = useParameters(adminBizParam(user))
-  const markParams = perSaleParams(allParams)
+  const markParams = activeSaleMarkParams(allParams)
   const { items: searchResults, isLoading: loadingProducts } = productSearch
   const cartIds       = new Set(cart.map((i) => i.product.id))
 

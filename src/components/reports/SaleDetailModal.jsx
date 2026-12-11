@@ -7,7 +7,7 @@ import { useSaleReturns, useCreateSaleReturn, useAssignSaleCustomer, useSetSaleI
 import { EditDiscountModal, CorrectionHistory } from '../sales/SaleCorrection'
 import { useParameters } from '../../hooks/useParameters'
 import { adminBizParam } from '../../utils/adminBiz'
-import { perSaleParams } from '../../utils/saleMarks'
+import { activeSaleMarkParams } from '../../utils/saleMarks'
 import { useCustomer } from '../../hooks/useCustomers'
 import { useMyBusiness } from '../../hooks/useMyBusinesses'
 import CustomerSelectModal from '../customers/CustomerSelectModal'
@@ -78,7 +78,7 @@ export default function SaleDetailModal({ saleId, onClose }) {
 
   // Comisión socio (William, 30-nov-2026): las líneas se marcan o desmarcan también después de vender.
   const { data: allParams } = useParameters(adminBizParam(user), { enabled: !!saleId })
-  const markParams = perSaleParams(allParams)
+  const markParams = activeSaleMarkParams(allParams)
   const setMark = useSetSaleItemMark()
   const canMark = !!sale && can('canRegisterSale') && (user?.role !== 'EMPLOYEE' || sale.employeeId === user?.id)
   const toggleMark = (item, p, on) => setMark.mutate({ saleId, itemId: item.id, parameterId: p.id, on }, {

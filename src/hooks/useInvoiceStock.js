@@ -39,3 +39,25 @@ export function useAdjustInvoiceStock() {
     },
   })
 }
+
+/** Vista previa de «cargar desde un parámetro Sí/No» (API 1.41.0): cuántos productos y unidades entrarían. */
+export function useInvoiceFromParameterPreview(parameterId, options = {}) {
+  return useQuery({
+    queryKey: [INVOICE_STOCK_KEY, 'from-parameter', parameterId],
+    queryFn: () => invoiceStockApi.fromParameterPreview(parameterId).then((r) => r.data.data),
+    enabled: !!parameterId,
+    staleTime: 0,
+    ...options,
+  })
+}
+
+export function useInvoiceFromParameter() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (parameterId) => invoiceStockApi.fromParameter(parameterId).then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [INVOICE_STOCK_KEY] })
+      qc.invalidateQueries({ queryKey: [PRODUCTS_KEY] })
+    },
+  })
+}

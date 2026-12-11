@@ -103,7 +103,9 @@ export default function PlanSection() {
   // traer otro con ?plan=. Se puede cambiar; AI («llega pronto») no se elige.
   const [picked, setPicked] = useState(() => new URLSearchParams(search).get('plan'))
   const sellable = (k) => PLANS.some((p) => p.key === k && !p.comingSoon)
-  const selected = sellable(picked) ? picked : sellable(current) ? current : 'pro'
+  // Precio especial (William): la cuenta solo puede elegir el plan en el que vale su precio.
+  const onlyPlan = sellable(planKey(sub?.specialPlan)) ? planKey(sub?.specialPlan) : null
+  const selected = onlyPlan ?? (sellable(picked) ? picked : sellable(current) ? current : 'pro')
   const selectedPlan = PLANS.find((p) => p.key === selected)
   const waLink = whatsappActivateLink({ businessName: user?.businessName, plan: selectedPlan?.name ?? currentPlan?.name ?? sub?.plan, t })
   const { data: myBusinesses } = useMyBusinesses()
@@ -430,7 +432,16 @@ export default function PlanSection() {
             <div className="mt-8">
               <p className="mb-5 text-xs font-bold uppercase tracking-widest text-gray-400">{t('1 · Tu plan')}</p>
               <NewFeaturesNote className="mb-6" />
-              <PlanCards compact hidePeriods quotes={quotes} current={current} selected={selected} onSelect={setPicked} ctaTo={waLink} currency={currency} period="monthly" />
+              <PlanCards compact hidePeriods quotes={quotes} current={current} selected={selected} onSelect={setPicked} ctaTo={waLink} currency={currency} period="monthly" only={onlyPlan} />
+              {onlyPlan && (
+                <p className="mt-4 flex max-w-xl items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-testid="special-only-note">
+                  <Tag size={16} className="mt-0.5 flex-shrink-0 text-emerald-600" />
+                  <span>
+                    <span className="font-bold">{t('Tu cuenta tiene un precio especial en el plan {plan}.', { plan: specialPlanName })}</span>{' '}
+                    {t('Por eso solo ves ese plan. Si quieres cambiar a otro, escríbenos.')}
+                  </span>
+                </p>
+              )}
               {losesSpecial && (
                 <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="special-lost-note">
                   <AlertTriangle size={16} className="mt-0.5 flex-shrink-0 text-amber-600" />

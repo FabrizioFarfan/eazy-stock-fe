@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SALE_MARKS_ENABLED } from '../../utils/saleMarks'
 import { createPortal } from 'react-dom'
 import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -121,7 +122,7 @@ export default function ParameterModal({ parameter, onClose, onCreated, initialN
       </label>
 
       {/* William (30-nov-2026, «Comisión socio»): un Sí/No que no es del producto sino de CADA venta. */}
-      {type === 'YES_NO' && (
+      {SALE_MARKS_ENABLED && type === 'YES_NO' && (
         <label className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm ${perSale ? 'border-emerald-300 bg-emerald-50' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>
           <input type="checkbox" checked={perSale} onChange={(e) => setPerSale(e.target.checked)} className="mt-0.5 accent-emerald-600" />
           <span>

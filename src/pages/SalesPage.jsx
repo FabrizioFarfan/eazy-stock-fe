@@ -21,7 +21,7 @@ import SaleDetailModal from '../components/reports/SaleDetailModal'
 import MarkSummaryCard from '../components/reports/MarkSummaryCard'
 import { useParameters } from '../hooks/useParameters'
 import { adminBizParam } from '../utils/adminBiz'
-import { perSaleParams } from '../utils/saleMarks'
+import { activeSaleMarkParams } from '../utils/saleMarks'
 import CustomerSelectModal from '../components/customers/CustomerSelectModal'
 import HelpDrawer from '../components/common/HelpDrawer'
 import { useDailySummary } from '../hooks/useReports'
@@ -275,7 +275,7 @@ export default function SalesPage() {
   const [pickingCustomer, setPickingCustomer] = useState(false)
   // Comisión socio (William, 30-nov-2026): solo las ventas con alguna línea marcada con ese Sí/No «de cada venta».
   const { data: allParams } = useParameters(adminBizParam(user))
-  const markParams = perSaleParams(allParams)
+  const markParams = activeSaleMarkParams(allParams)
   const [markId, setMarkId] = useState('')
   const markParam = markParams.find((p) => p.id === markId) ?? null
   const { data: suppliersData } = useSuppliers({ size: 200 })

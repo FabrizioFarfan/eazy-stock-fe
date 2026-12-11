@@ -6,6 +6,18 @@ import { attrValueFor, normalizeYesNo, YES } from './parameters.js'
  * guarda su propia lista (`item.marks`, ids de parámetro) en cuanto el vendedor toca el interruptor.
  */
 
+/**
+ * Frank, 11-dic-2026: el Sí/No «de cada venta» ya no sale al vender (ni su filtro en Ventas ni la casilla al crear el
+ * parámetro). Nació para llevar la factura por venta y eso lo hace ahora «Stock con factura» («Facturar esta venta»).
+ * Los parámetros siguen en el producto y en la recepción. Lo ya marcado se conserva en la base; con `true` vuelve todo.
+ */
+export const SALE_MARKS_ENABLED = false
+
+/** Los que se enseñan y se mandan al vender: ninguno mientras el interruptor esté apagado. */
+export function activeSaleMarkParams(parameters) {
+  return SALE_MARKS_ENABLED ? perSaleParams(parameters) : []
+}
+
 /** Los parámetros que se marcan en cada venta, en el orden del catálogo. */
 export function perSaleParams(parameters) {
   return (parameters ?? []).filter((p) => p.perSale && p.type === 'YES_NO')

@@ -233,8 +233,10 @@ function PlanCard({ plan, period, currency, dark, current = false, selected = fa
  * preseleccionado (el de la cuenta); con `onSelect` el botón elige en vez de navegar;
  * `ctaTo` puede ser una función (plan) => ruta.
  */
-export function PlanCards({ dark = false, current = null, selected = null, onSelect, ctaTo = CTA, compact = false, currency, period, onPeriodChange, hidePeriods = false, quotes = null }) {
+export function PlanCards({ dark = false, current = null, selected = null, onSelect, ctaTo = CTA, compact = false, currency, period, onPeriodChange, hidePeriods = false, quotes = null, only = null }) {
   const [own, setOwn] = useState(DEFAULT_PERIOD)
+  // only (11-dic-2026): una cuenta con precio especial solo ve el plan en el que vale.
+  const plans = only ? SHOWN_PLANS.filter((p) => p.key === only) : SHOWN_PLANS
   const cur = currency ?? siteCurrency()
   const per = period ?? own
   const setPer = onPeriodChange ?? setOwn
@@ -242,8 +244,8 @@ export function PlanCards({ dark = false, current = null, selected = null, onSel
     <>
       {/* hidePeriods (nota 274): sin interruptor; las formas de pagar van aparte, en cuatro tarjetas a la vista. */}
       {!hidePeriods && <Reveal className={`flex justify-center ${compact ? 'mb-6' : 'mb-10'}`}><PeriodSelector period={per} onChange={setPer} dark={dark} compact={compact} /></Reveal>}
-      <div className={`grid gap-6 pt-3 ${SHOWN_PLANS.length === 2 ? 'mx-auto w-full max-w-4xl lg:grid-cols-2' : 'lg:grid-cols-3'} ${compact ? 'lg:gap-4' : 'lg:gap-5'}`}>
-        {SHOWN_PLANS.map((p, i) => (
+      <div className={`grid gap-6 pt-3 ${plans.length === 1 ? 'w-full max-w-xl' : plans.length === 2 ? 'mx-auto w-full max-w-4xl lg:grid-cols-2' : 'lg:grid-cols-3'} ${compact ? 'lg:gap-4' : 'lg:gap-5'}`}>
+        {plans.map((p, i) => (
           <Reveal key={p.key} delay={i * 110} className="h-full">
             <PlanCard plan={p} period={per} currency={cur} dark={dark} current={current === p.key} selected={selected === p.key} onSelect={onSelect} ctaTo={ctaTo} compact={compact}
               quote={quotes?.[p.key] ?? null} allPeriods={hidePeriods} />

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Search, ChevronLeft, ChevronRight, FileCheck, X, AlertTriangle, History, SlidersHorizontal, Loader2, ShoppingCart } from 'lucide-react'
+import { Search, ChevronLeft, ChevronRight, FileCheck, X, AlertTriangle, History, SlidersHorizontal, Loader2, ShoppingCart, ListChecks } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { useInvoiceStock, useInvoiceStockSummary, useInvoiceStockMovements, useAdjustInvoiceStock } from '../../hooks/useInvoiceStock'
+import { useInvoiceStock, useInvoiceStockSummary, useInvoiceStockMovements, useAdjustInvoiceStock, useInvoiceFromParameterPreview, useInvoiceFromParameter } from '../../hooks/useInvoiceStock'
+import { useParameters } from '../../hooks/useParameters'
 import { useSuppliers } from '../../hooks/useSuppliers'
 import { useCategories } from '../../hooks/useCategories'
 import { useDebounce } from '../../hooks/useDebounce'
@@ -44,6 +45,55 @@ export default function InvoiceStockTab() {
   const [selected, setSelected] = useState(() => new Map())   // productId → nombre
   const [historyOf, setHistoryOf] = useState(null)
   const [adjusting, setAdjusting] = useState(null)
+  const [loadingFrom, setLoadingFrom] = useState(false)
+  // «Poner factura a varios» (Frank, 11-dic-2026): el dueño escribe en la misma lista cuánto tiene con factura de cada
+  // producto (o «Todo» = su stock) y guarda todos los cambios de una vez. edits: productId → { value, row }.
+  const [bulk, setBulk] = useState(false)
+  const [edits, setEdits] = useState(() => new Map())
+  const [savingBulk, setSavingBulk] = useState(false)
+  const bulkAdjust = useAdjustInvoiceStock()
+  const editValue = (row) => (edits.has(row.productId) ? edits.get(row.productId).value : String(Number(row.invoiceStock)))
+  const setEdit = (row, value) => setEdits((prev) => {
+    const next = new Map(prev)
+    const clean = String(value).replace(',', '.')
+    if (clean !== '' && Number(clean) === Number(row.invoiceStock)) next.delete(row.productId)
+    else next.set(row.productId, { value: clean, row })
+    return next
+  })
+  const validEdits = [...edits.values()].filter((e) => e.value !== '' && Number.isFinite(Number(e.value)) && Number(e.value) >= 0)
+  const startBulk = () => { setSelected(new Map()); setEdits(new Map()); setAll(true); setBulk(true) }
+  const stopBulk = () => { setBulk(false); setEdits(new Map()) }
+  const fillPage = () => rows.forEach((row) => { if (Number(row.currentStock) > 0) setEdit(row, String(Number(row.currentStock))) })
+  const saveBulk = async () => {
+    setSavingBulk(true)
+    let ok = 0
+    const failed = new Map()
+    for (const e of validEdits) {
+      try {
+        await bulkAdjust.mutateAsync({ productId: e.row.productId, quantity: Number(e.value), notes: t('Carga de varios productos') })
+        ok++
+      } catch (err) {
+        failed.set(e.row.productId, e)
+        toast.error(`${e.row.name}: ${getErrorMessage(err)}`)
+      }
+    }
+    setSavingBulk(false)
+    if (ok > 0) toast.success(t('{n} producto(s) actualizados', { n: ok }))
+    if (failed.size === 0) stopBulk()
+    else setEdits(failed)
+  }
+  const bulkCell = (row) => (
+    <span className="inline-flex items-center justify-end gap-1.5">
+      <input type="text" inputMode="decimal" value={editValue(row)} onChange={(e) => setEdit(row, e.target.value)} onFocus={(e) => e.target.select()}
+        aria-label={t('Con factura de {name}', { name: row.name })} data-testid="invoice-bulk-input"
+        className={`w-20 rounded-lg border px-2 py-1.5 text-right text-sm font-bold outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 ${edits.has(row.productId) ? 'border-sky-500 bg-sky-50 text-sky-800' : 'border-gray-200 bg-white text-gray-800'}`} />
+      <button type="button" onClick={() => setEdit(row, String(Number(row.currentStock)))} disabled={Number(row.currentStock) <= 0}
+        title={t('Todo su stock tiene factura')} className="rounded-lg border border-gray-200 px-2 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-30">{t('Todo')}</button>
+    </span>
+  )
+  // Parámetros Sí/No del negocio: si ya llevaba «qué tiene factura» en uno (William: «FAC»), se carga desde ahí.
+  const { data: parameters } = useParameters({}, { enabled: isOwner })
+  const yesNoParameters = (Array.isArray(parameters) ? parameters : []).filter((p) => p.type === 'YES_NO' && Number(p.productsCount) > 0)
 
   const debouncedSearch = useDebounce(search, 300)
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -100,6 +150,13 @@ export default function InvoiceStockTab() {
             </p>
           </div>
         </div>
+        {isOwner && yesNoParameters.length > 0 && (
+          <button type="button" onClick={() => setLoadingFrom(true)} data-testid="invoice-from-parameter"
+            className="flex flex-shrink-0 items-center gap-2 rounded-xl border border-sky-200 bg-white px-3 py-2 text-left text-xs font-semibold text-sky-800 transition-colors hover:bg-sky-50">
+            <ListChecks size={14} className="flex-shrink-0" />
+            {t('Cargar desde un parámetro Sí/No')}
+          </button>
+        )}
         {summary?.overStock > 0 && (
           <button type="button" onClick={() => setOverOnly((v) => !v)} aria-pressed={overOnly} data-testid="invoice-over-toggle"
             className={`flex flex-shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${overOnly ? 'border-amber-500 bg-amber-500 text-white' : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'}`}>
@@ -138,9 +195,37 @@ export default function InvoiceStockTab() {
             <button type="button" role="tab" aria-selected={all} onClick={() => setAll(true)} data-testid="invoice-scope-all"
               className={`rounded-lg px-3 py-1.5 transition-colors ${all ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>{t('Todos los productos')}</button>
           </div>
-          {all && isOwner && <span className="text-xs text-gray-500">{t('Para cargar lo que ya tienes con factura: toca «Ajustar» en cada producto.')}</span>}
+          {isOwner && !bulk && (
+            <button type="button" onClick={startBulk} data-testid="invoice-bulk-start"
+              className="flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-50">
+              <SlidersHorizontal size={13} /> {t('Poner factura a varios')}
+            </button>
+          )}
+          {all && isOwner && !bulk && <span className="text-xs text-gray-500">{t('O toca «Ajustar» en cada producto.')}</span>}
         </div>
       </div>
+
+      {/* Poner factura a varios: se escribe en la lista y se guarda todo junto */}
+      {bulk && (
+        <div className="sticky top-2 z-10 flex flex-col gap-2 rounded-2xl border border-sky-200 bg-white p-3 shadow-md lg:flex-row lg:items-center lg:justify-between" data-testid="invoice-bulk-bar">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-gray-800">
+              {validEdits.length === 0 ? t('Escribe cuánto tienes con factura de cada producto') : t('{n} producto(s) por guardar', { n: validEdits.length })}
+            </p>
+            <p className="text-xs text-gray-500">{t('Busca o filtra, escribe la cantidad o toca «Todo». Lo que escribes no se pierde al cambiar de página.')}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={fillPage} disabled={rows.length === 0} data-testid="invoice-bulk-fill"
+              className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-40">{t('Todo el stock a los {n} de esta página', { n: rows.length })}</button>
+            <button type="button" onClick={stopBulk} disabled={savingBulk}
+              className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">{t('Cancelar')}</button>
+            <button type="button" onClick={saveBulk} disabled={validEdits.length === 0 || savingBulk} data-testid="invoice-bulk-save"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50 sm:flex-none">
+              {savingBulk && <Loader2 size={15} className="animate-spin" />} {t('Guardar {n} cambios', { n: validEdits.length })}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Selección → venta a facturar */}
       {selected.size > 0 && (
@@ -180,7 +265,7 @@ export default function InvoiceStockTab() {
               {rows.map((row) => (
                 <li key={row.productId} className="px-4 py-3" data-testid="invoice-row">
                   <div className="flex items-start gap-3">
-                    {canSell && (
+                    {canSell && !bulk && (
                       <input type="checkbox" checked={selected.has(row.productId)} disabled={!canPick(row) && !selected.has(row.productId)}
                         onChange={() => toggle(row)} aria-label={t('Elegir {name}', { name: row.name })}
                         className="mt-1 h-5 w-5 flex-shrink-0 rounded border-gray-300 text-sky-600 focus:ring-sky-500 disabled:opacity-30" />
@@ -190,7 +275,7 @@ export default function InvoiceStockTab() {
                       <p className="mt-0.5 truncate text-xs text-gray-400"><span className="font-mono">{row.sku}</span>{row.supplierName && <> · {row.supplierName}</>}</p>
                     </div>
                     <div className="flex-shrink-0 text-right">
-                      <p className="text-base font-bold text-sky-700">{formatQty(row.invoiceStock)}</p>
+                      {bulk ? bulkCell(row) : <p className="text-base font-bold text-sky-700">{formatQty(row.invoiceStock)}</p>}
                       <p className="text-[11px] text-gray-400">{t('con factura')}</p>
                     </div>
                   </div>
@@ -218,7 +303,7 @@ export default function InvoiceStockTab() {
               <table className="w-full text-sm">
                 <thead className="sticky top-0 z-[1]">
                   <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    {canSell && <th className="w-10 px-4 py-3" />}
+                    {canSell && !bulk && <th className="w-10 px-4 py-3" />}
                     <th className="px-4 py-3">{t('Código')}</th>
                     <th className="px-4 py-3">{t('Producto')}</th>
                     <th className="px-4 py-3">{t('Proveedor')}</th>
@@ -231,7 +316,7 @@ export default function InvoiceStockTab() {
                 <tbody className={`divide-y divide-gray-100 ${isFetching ? 'opacity-60' : ''}`}>
                   {rows.map((row) => (
                     <tr key={row.productId} className={`transition-colors hover:bg-blue-50/30 ${selected.has(row.productId) ? 'bg-sky-50/60' : ''}`} data-testid="invoice-row">
-                      {canSell && (
+                      {canSell && !bulk && (
                         <td className="px-4 py-2.5">
                           <input type="checkbox" checked={selected.has(row.productId)} disabled={!canPick(row) && !selected.has(row.productId)}
                             onChange={() => toggle(row)} aria-label={t('Elegir {name}', { name: row.name })}
@@ -246,8 +331,8 @@ export default function InvoiceStockTab() {
                       </td>
                       <td className="px-4 py-2.5 text-gray-600">{row.supplierName ?? '—'}</td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-right">
-                        <span className="text-base font-bold text-sky-700">{formatQty(row.invoiceStock)}</span>{' '}
-                        <span className="text-xs text-gray-400">{unitOf(row)}</span>
+                        {bulk ? bulkCell(row) : <><span className="text-base font-bold text-sky-700">{formatQty(row.invoiceStock)}</span>{' '}
+                        <span className="text-xs text-gray-400">{unitOf(row)}</span></>}
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-right text-gray-700">
                         {formatQty(row.currentStock)}
@@ -293,6 +378,7 @@ export default function InvoiceStockTab() {
 
       {historyOf && <HistoryModal row={historyOf} onClose={() => setHistoryOf(null)} />}
       {adjusting && <AdjustModal row={adjusting} onClose={() => setAdjusting(null)} />}
+      {loadingFrom && <FromParameterModal parameters={yesNoParameters} onClose={() => setLoadingFrom(false)} />}
     </div>
   )
 }
@@ -303,6 +389,64 @@ function OverChip({ t }) {
       className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700">
       <AlertTriangle size={10} /> {t('más que el stock')}
     </span>
+  )
+}
+
+/**
+ * Cargar desde un parámetro Sí/No (11-dic-2026): el negocio ya marcaba «qué tiene factura» en un parámetro suyo.
+ * Cada producto con «Sí», con stock y sin nada con factura todavía, queda con todo su stock de hoy con factura.
+ * Primero se ve cuántos son; nada cambia hasta confirmar.
+ */
+function FromParameterModal({ parameters, onClose }) {
+  const t = useT()
+  const guess = parameters.find((p) => /fac/i.test(p.name)) ?? parameters[0]
+  const [parameterId, setParameterId] = useState(guess?.id ?? '')
+  const { data: preview, isFetching, error: previewError } = useInvoiceFromParameterPreview(parameterId)
+  const load = useInvoiceFromParameter()
+  const [error, setError] = useState(null)
+  const n = Number(preview?.products ?? 0)
+  const confirm = async () => {
+    setError(null)
+    try {
+      const done = await load.mutateAsync(parameterId)
+      toast.success(t('{n} producto(s) ahora tienen su stock con factura', { n: done.products }))
+      onClose()
+    } catch (err) {
+      setError(getErrorMessage(err))
+    }
+  }
+  return (
+    <Shell title={t('Cargar desde un parámetro Sí/No')} subtitle={t('Si ya marcabas en un parámetro qué productos tienen factura, tráelos de ahí.')} onClose={onClose}>
+      <div className="flex flex-col gap-4" data-testid="invoice-from-parameter-modal">
+        <label className="block text-sm font-semibold text-gray-700">{t('¿En qué parámetro lo marcabas?')}
+          <select value={parameterId} onChange={(e) => setParameterId(e.target.value)}
+            className="mt-1.5 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-normal text-gray-700 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20">
+            {parameters.map((p) => <option key={p.id} value={p.id}>{p.name} ({t('{n} productos', { n: p.productsCount })})</option>)}
+          </select>
+        </label>
+        {isFetching && !preview ? (
+          <div className="h-24 animate-pulse rounded-xl bg-gray-100" />
+        ) : preview ? (
+          <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
+            <div className="rounded-xl bg-sky-50 px-3 py-2"><p className="text-gray-500">{t('Se cargan')}</p><p className="text-lg font-bold text-sky-700">{t('{n} productos', { n })}</p><p className="text-xs text-gray-500">{t('{u} unidades en total', { u: formatQty(preview.units) })}</p></div>
+            <div className="rounded-xl bg-gray-50 px-3 py-2"><p className="text-gray-500">{t('Ya tenían stock con factura')}</p><p className="text-lg font-bold text-gray-800">{preview.alreadyLoaded}</p><p className="text-xs text-gray-500">{t('No se tocan')}</p></div>
+            <div className="rounded-xl bg-gray-50 px-3 py-2"><p className="text-gray-500">{t('Con «Sí» pero sin stock')}</p><p className="text-lg font-bold text-gray-800">{preview.withoutStock}</p><p className="text-xs text-gray-500">{t('Nada que cargar')}</p></div>
+          </div>
+        ) : null}
+        <p className="text-xs text-gray-600">
+          {t('Cada producto con «Sí» queda con TODO su stock de hoy como stock con factura. Si de alguno solo una parte tiene factura, corrígelo después con «Ajustar». Tu parámetro no cambia, y el stock de siempre tampoco.')}
+        </p>
+        {(error || previewError) && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error ?? getErrorMessage(previewError)}</p>}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50">{t('Cancelar')}</button>
+          <button type="button" onClick={confirm} disabled={!preview || n === 0 || load.isPending} data-testid="invoice-from-parameter-confirm"
+            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+            {load.isPending && <Loader2 size={15} className="animate-spin" />}
+            {n === 0 ? t('No hay nada que cargar') : t('Cargar {n} productos', { n })}
+          </button>
+        </div>
+      </div>
+    </Shell>
   )
 }
 

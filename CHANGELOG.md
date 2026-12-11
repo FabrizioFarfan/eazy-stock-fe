@@ -3,6 +3,15 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.55.0 — 2026-12-11 (Frank: precio especial, aviso del menú, «Con factura» desde un parámetro y para varios, sin Sí/No en la venta, modo oscuro)
+
+- **Cuenta con precio especial: solo ve su plan.** En Ajustes › Tu plan, una cuenta con precio especial (William, Pro) ya no ve los otros planes: solo el suyo, con su precio y el de lista tachado, y una línea que lo explica.
+- **Fuera el aviso del menú** «Elige cómo pagar y ahorra hasta 20 %» (era demasiado). La línea de estado de Tu plan sigue.
+- **Stock › Con factura › «Cargar desde un parámetro Sí/No»** (solo el dueño, API 1.41.0): si el negocio ya marcaba qué productos tienen factura en un parámetro suyo (William: «FAC»), se elige el parámetro, se ve cuántos productos y unidades entrarían y, al confirmar, cada producto con «Sí», con stock y sin nada con factura queda con todo su stock de hoy con factura. Los que ya tenían algo no se tocan. es/en/it.
+- **Stock › Con factura › «Poner factura a varios»** (solo el dueño): la lista pasa a «Todos los productos» y en cada fila se escribe cuánto tiene con factura (o «Todo» = su stock; también «Todo el stock a los N de esta página»). Lo escrito se conserva al buscar, filtrar o cambiar de página, y «Guardar N cambios» lo guarda todo junto (cada uno queda en el kardex). Para el que ya tenía muchos productos y recupera las facturas de una parte.
+- **El Sí/No «de cada venta» ya no sale al vender** (ni su filtro en Ventas, ni la casilla «Se marca en cada venta» al crear un parámetro, ni su ayuda): la factura por venta la lleva ahora «Facturar esta venta». Los parámetros siguen en el producto y en la recepción. Es un interruptor (`SALE_MARKS_ENABLED` en `utils/saleMarks.js`); lo ya marcado se conserva.
+- **Modo oscuro**: la cabecera de «Con factura», la fila elegida y el recuadro «Facturar esta venta» de Nueva venta usaban un fondo celeste con opacidad que no tenía versión oscura (quedaba claro con letra clara). Arreglado, y de paso otros tres fondos del mismo tipo (lotes en Nueva venta, corregir venta, recepción).
+
 ## 1.54.0 — 2026-12-11 (nota 276: PRECIOS NUEVOS DE LISTA)
 
 - **Precios nuevos de Basic y Pro** en los cuatro períodos, en toda la web (franja de precios del Inicio, /planes, registro, comparativa y datos para buscadores). Soles: Basic 29.90 · 80.90 · 152.90 · 286.90; Pro 63.90 · 172.90 · 325.90 · 613.90. Dólares: Basic 8.90 · 23.90 · 45.90 · 85.90; Pro 18.90 · 50.90 · 96.90 · 181.90. «Ahorras…» y «equivale a… al mes» se calculan con estos importes. El plan AI no cambia.
