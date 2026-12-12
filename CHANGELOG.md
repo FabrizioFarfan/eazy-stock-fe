@@ -3,6 +3,10 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.56.2 — 2026-12-12 (Frank: elegir plan tocando la tarjeta)
+
+- **Ajustes › Tu plan**: toda la tarjeta del plan lo elige, no solo el botón «Elegir Basic / Elegir Pro» de abajo.
+
 ## 1.56.1 — 2026-12-12 (Frank: contacto nuevo)
 
 - **WhatsApp y correo de contacto nuevos en toda la web**: WhatsApp **+39 350 588 6661** y **eazylifehq@gmail.com** (antes +49 155 11384643 y kontakt.eazylife@gmail.com). Cambia en «Cómo activar tu plan», la landing, Preguntas, Bienvenida, importar productos, eliminar cuenta, el Impressum/Datenschutz y el JSON-LD de `index.html`.

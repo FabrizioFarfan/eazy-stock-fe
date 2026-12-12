@@ -98,6 +98,7 @@ function PlanCard({ plan, period, currency, dark, current = false, selected = fa
   const total = periodPrice(plan, per.key, currency)
   const save = savings(plan, per.key, currency)
   const soon = !!plan.comingSoon
+  const pickable = !!onSelect && !soon
   const shell = hi
     ? 'bg-white text-gray-900 shadow-[0_30px_80px_-20px_rgba(37,99,235,.55)] ring-2 ring-blue-500/60'
     : dark
@@ -108,7 +109,9 @@ function PlanCard({ plan, period, currency, dark, current = false, selected = fa
   const saveTone = hi ? 'text-emerald-600' : 'text-emerald-400'
   return (
     <div data-plan={plan.key} data-selected={selected || undefined}
-      className={`relative flex h-full flex-col rounded-3xl transition-transform hover:-translate-y-1 ${compact ? 'p-5' : 'p-7 sm:p-8'} ${shell} ${current ? 'ring-2 ring-emerald-500' : selected ? 'ring-4 ring-blue-500' : ''}`}>
+      // Toda la tarjeta elige el plan, no solo el botón de abajo (Frank, 12-dic-2026). El botón sigue para el teclado.
+      onClick={pickable ? () => onSelect(plan.key) : undefined}
+      className={`relative flex h-full flex-col rounded-3xl transition-transform hover:-translate-y-1 ${pickable ? 'cursor-pointer' : ''} ${compact ? 'p-5' : 'p-7 sm:p-8'} ${shell} ${current ? 'ring-2 ring-emerald-500' : selected ? 'ring-4 ring-blue-500' : ''}`}>
       {/* Plan de la cuenta (elegido al registrarse), preseleccionado para pagar (API 1.16.0) */}
       {selected && !current && (
         <span className="absolute -top-3 right-7 rounded-full bg-blue-600 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-lg">
@@ -186,7 +189,7 @@ function PlanCard({ plan, period, currency, dark, current = false, selected = fa
       </ul>
 
       {onSelect && !soon ? (
-        <button type="button" onClick={() => onSelect(plan.key)} aria-pressed={selected} data-testid={`select-plan-${plan.key}`}
+        <button type="button" onClick={(e) => { e.stopPropagation(); onSelect(plan.key) }} aria-pressed={selected} data-testid={`select-plan-${plan.key}`}
           className={`mt-8 inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold transition-all ${
             selected ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : hi ? 'border border-gray-200 text-gray-700 hover:bg-gray-50' : dark ? 'border border-white/15 text-white hover:bg-white/10' : 'border border-gray-200 text-gray-700 hover:bg-gray-50'
           }`}>
