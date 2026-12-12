@@ -1051,8 +1051,8 @@ export function OriginStory() {
               <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0a0e1a] px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]">
                 <MessageCircle size={16} /> {t('Escribir por WhatsApp')}
               </a>
-              <a href="mailto:kontakt.eazylife@gmail.com" className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-6 py-3 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100">
-                kontakt.eazylife@gmail.com
+              <a href="mailto:eazylifehq@gmail.com" className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-6 py-3 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100">
+                eazylifehq@gmail.com
               </a>
             </div>
             <p className="mt-6 text-sm text-gray-500">{t('Eazy Life Company')}</p>
@@ -1308,7 +1308,7 @@ export function Footer() {
                   <WhatsAppIcon size={15} /> WhatsApp <span className="tabular-nums">{WHATSAPP_DISPLAY}</span>
                 </a>
               </li>
-              <li><a href="mailto:kontakt.eazylife@gmail.com" className="transition-colors hover:text-white">kontakt.eazylife@gmail.com</a></li>
+              <li><a href="mailto:eazylifehq@gmail.com" className="transition-colors hover:text-white">eazylifehq@gmail.com</a></li>
               <li><a href="https://eazylifecompany.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-slate-300 transition-colors hover:text-white">Eazy Life Company <ArrowRight size={12} /></a></li>
             </ul>
           </div>

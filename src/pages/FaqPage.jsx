@@ -39,8 +39,8 @@ export default function FaqPage() {
                   <Link to="/eliminar-cuenta" className="font-semibold text-blue-600 hover:underline">{t('Así se hace')} →</Link>
                 </p>
               </div>
-              <a href="mailto:kontakt.eazylife@gmail.com" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-gray-900 shadow-sm ring-1 ring-gray-200 hover:bg-gray-100">
-                <Mail size={15} /> kontakt.eazylife@gmail.com
+              <a href="mailto:eazylifehq@gmail.com" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-gray-900 shadow-sm ring-1 ring-gray-200 hover:bg-gray-100">
+                <Mail size={15} /> eazylifehq@gmail.com
               </a>
             </div>
           </Reveal>

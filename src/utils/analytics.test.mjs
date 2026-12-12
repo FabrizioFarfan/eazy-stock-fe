@@ -20,7 +20,7 @@ test('utm del enlace en minúsculas; lo raro no pasa', () => {
 
 test('qué botón: data-track primero, luego adónde lleva; lo demás no cuenta', () => {
   assert.equal(clickLabel({ track: 'Hero · Probar gratis' }), 'hero_probar_gratis')
-  assert.equal(clickLabel({ href: 'https://wa.me/4915511384643?text=hola' }), 'whatsapp')
+  assert.equal(clickLabel({ href: 'https://wa.me/393505886661?text=hola' }), 'whatsapp')
   assert.equal(clickLabel({ href: '/registro?plan=BASIC' }), 'go_register')
   assert.equal(clickLabel({ href: 'https://eazy-stock.com/planes' }), 'go_plans')
   assert.equal(clickLabel({ href: '/login' }), 'go_login')

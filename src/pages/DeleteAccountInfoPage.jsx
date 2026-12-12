@@ -5,7 +5,7 @@ import { Navbar, Footer } from './LandingPage'
 import { PageHero, usePublicPage } from './landing/site'
 import { Reveal } from './landing/shared'
 
-const EMAIL = 'kontakt.eazylife@gmail.com'
+const EMAIL = 'eazylifehq@gmail.com'
 
 function Card({ icon: Icon, title, children }) {
   return (

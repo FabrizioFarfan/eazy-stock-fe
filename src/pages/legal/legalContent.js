@@ -16,8 +16,8 @@ export const LEGAL_ENTITY = {
   street: 'Sprengelstraße 7',
   city: '13353 Berlin',
   country: 'Deutschland',
-  phone: '+49 155 11384643',
-  email: 'kontakt.eazylife@gmail.com',
+  phone: '+39 350 588 6661',
+  email: 'eazylifehq@gmail.com',
   // USt-IdNr. (14-nov-2026). La Steuernummer NO va en el Impressum: sólo en las facturas.
   vatId: 'DE466232832',
 }

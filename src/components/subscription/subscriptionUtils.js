@@ -8,11 +8,11 @@ export const planKey = (plan) => (plan ? String(plan).toLowerCase() : null)
 /** Enlace de WhatsApp a Eazy Life con el texto prellenado para activar o pagar. */
 export function whatsappActivateLink({ businessName, plan, t }) {
   const text = t('Hola, soy de {business}. Quiero activar el plan {plan} de Eazy Stock.', { business: businessName ?? '', plan: plan ?? 'Basic' })
-  return `https://wa.me/4915511384643?text=${encodeURIComponent(text)}`
+  return `https://wa.me/393505886661?text=${encodeURIComponent(text)}`
 }
 
-export const SUPPORT_EMAIL = 'kontakt.eazylife@gmail.com'
-export const SUPPORT_PHONE_DISPLAY = '+49 155 11384643'
+export const SUPPORT_EMAIL = 'eazylifehq@gmail.com'
+export const SUPPORT_PHONE_DISPLAY = '+39 350 588 6661'
 
 export function formatDay(str) {
   if (!str) return '—'

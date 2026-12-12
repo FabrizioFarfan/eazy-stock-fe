@@ -5,8 +5,8 @@ import { useProducts } from '../hooks/useProducts'
 import { markCatalogDone } from '../utils/catalogDone'
 import { useT } from '../i18n'
 
-const SUPPORT_WHATSAPP = '4915511384643'
-const SUPPORT_EMAIL = 'kontakt.eazylife@gmail.com'
+const SUPPORT_WHATSAPP = '393505886661'
+const SUPPORT_EMAIL = 'eazylifehq@gmail.com'
 
 /**
  * /bienvenida — «Carga tu catálogo» (Frank, 20-oct-2026, task 1014). Es lo

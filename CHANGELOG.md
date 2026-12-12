@@ -3,6 +3,10 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.56.1 — 2026-12-12 (Frank: contacto nuevo)
+
+- **WhatsApp y correo de contacto nuevos en toda la web**: WhatsApp **+39 350 588 6661** y **eazylifehq@gmail.com** (antes +49 155 11384643 y kontakt.eazylife@gmail.com). Cambia en «Cómo activar tu plan», la landing, Preguntas, Bienvenida, importar productos, eliminar cuenta, el Impressum/Datenschutz y el JSON-LD de `index.html`.
+
 ## 1.56.0 — 2026-12-11 (William/Frank: «Con factura» en Excel)
 
 - **Stock › Con factura › «Excel»**: descargar el listado (solo los que tienen factura, o todos los productos para rellenar) y, el dueño, subir el Excel con la columna «Con factura» rellenada. Antes de guardar se ve qué cambia, qué queda igual y qué filas tienen problema; nada se guarda hasta confirmar. Requiere API 1.42.0.

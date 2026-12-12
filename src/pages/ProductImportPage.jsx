@@ -242,8 +242,8 @@ function UnsupportedFileNotice({ file, onClose }) {
 // El primer pain point colosal es pasar miles de productos la primera vez (task 937):
 // o nos lo mandan como lo tengan y lo cargamos nosotros, o arrancan con una plantilla.
 
-const SUPPORT_WHATSAPP = '4915511384643'
-const SUPPORT_EMAIL = 'kontakt.eazylife@gmail.com'
+const SUPPORT_WHATSAPP = '393505886661'
+const SUPPORT_EMAIL = 'eazylifehq@gmail.com'
 
 // Encabezados de la plantilla: el BE los reconoce en español, inglés e italiano.
 const TEMPLATE_HEADERS = [
