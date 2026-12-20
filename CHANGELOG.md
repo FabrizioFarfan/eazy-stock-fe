@@ -3,6 +3,11 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.57.0 — 2026-12-20 (Fabrizio: en la prueba gratis, la carga con fotos ya no es una sola vez)
+
+- **Productos › Cargar con fotos**: en la prueba gratis y en Pro hay hasta 10 cargas al día (API 1.43.0). El aviso «Hazlo bien, es una sola vez» solo sale cuando de verdad es una sola (Basic, o la prueba ya terminada); con cargas por día dice «Para que la lectura salga bien» y «Puedes hacer varias cargas, una zona de tu negocio por carga».
+- El aviso de «ya usaste tu carga gratis» dice «hasta 10 cargas al día» con Pro (decía 3). Textos en es/en/it.
+
 ## 1.56.2 — 2026-12-12 (Frank: elegir plan tocando la tarjeta)
 
 - **Ajustes › Tu plan**: toda la tarjeta del plan lo elige, no solo el botón «Elegir Basic / Elegir Pro» de abajo.

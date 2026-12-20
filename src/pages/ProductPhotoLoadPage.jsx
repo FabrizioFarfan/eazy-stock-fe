@@ -214,6 +214,8 @@ export default function ProductPhotoLoadPage() {
   }
 
   const remaining = status?.remaining ?? 0
+  // En la prueba gratis y en Pro el tope es por día: ya no es «una sola vez».
+  const lifetime = status?.limitScope !== 'DAILY'
   const symbol = currencySymbol()
   const photoUrl = (n) => photos[n - 1]?.url ?? null
 
@@ -256,8 +258,10 @@ export default function ProductPhotoLoadPage() {
           </div>
 
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
-            <p className="flex items-center gap-2 text-base font-bold"><AlertTriangle size={18} />{t('Hazlo bien, es una sola vez')}</p>
-            <p className="mt-1 text-sm">{t('Lo que falte después lo cargas a mano. No repitas productos en varias fotos.')}</p>
+            <p className="flex items-center gap-2 text-base font-bold"><AlertTriangle size={18} />{lifetime ? t('Hazlo bien, es una sola vez') : t('Para que la lectura salga bien')}</p>
+            <p className="mt-1 text-sm">{lifetime
+              ? t('Lo que falte después lo cargas a mano. No repitas productos en varias fotos.')
+              : t('Puedes hacer varias cargas, una zona de tu negocio por carga. No repitas productos en varias fotos.')}</p>
             <ul className="mt-3 grid grid-cols-1 gap-1.5 text-sm sm:grid-cols-2">
               {['Con buena luz, sin sombras ni reflejos', 'De frente, no de lado', 'Que se lean las etiquetas y los precios', 'Máximo {n} fotos por carga'].map((tip) => (
                 <li key={tip} className="flex items-start gap-2"><CheckCircle2 size={15} className="mt-0.5 flex-shrink-0 text-amber-600" />{t(tip, { n: maxPhotos })}</li>
@@ -559,7 +563,7 @@ function LimitBox({ t, status, message }) {
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
       <p className="font-bold">{lifetime ? t('Ya usaste tu carga con fotos gratis') : t('Ya hiciste tus cargas con fotos de hoy')}</p>
       <p className="mt-0.5 text-xs">{message ?? (lifetime
-        ? t('Con el plan Pro tienes hasta 3 cargas al día. Lo que falte también puedes cargarlo a mano o desde Excel.')
+        ? t('Con el plan Pro tienes hasta 10 cargas al día. Lo que falte también puedes cargarlo a mano o desde Excel.')
         : t('Mañana tienes más. Mientras tanto puedes cargar productos a mano o desde Excel.'))}</p>
       {lifetime && (
         <Link to="/settings#plan" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
