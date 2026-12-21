@@ -15,17 +15,19 @@ import { getErrorCode, getErrorMessage } from '../utils/handleApiError'
 import { shrinkImage } from '../utils/productImage'
 import { currencySymbol } from '../utils/formatMoney'
 import {
-  MAX_PHOTO_BYTES, PHOTO_UNITS, buildConfirmBody, keepFailed, reviewSummary, toRows,
+  MAX_PHOTO_BYTES, PHOTO_UNITS, buildConfirmBody, keepFailed, parseNumber, reviewSummary, toRows,
 } from '../utils/photoLoad'
 import { useT } from '../i18n'
 
 /**
  * «Carga tu inventario con fotos» (Frank, 21-nov-2026): la primera función con IA.
  *
- *   intro   → tres pasos y el aviso «hazlo bien, es una sola vez»
+ *   intro   → tres pasos y la fórmula: uno de cada producto juntos en la foto
  *   photos  → hasta 10 fotos, reducidas aquí a ~1500 px antes de subir
  *   reading → se suben de una en una y la IA las lee (el servidor responde enseguida; aquí se pregunta cada 3 s)
- *   review  → la tabla editable: NADA se crea hasta pulsar «Crear»
+ *   review  → la lista editable (nombre, categoría, precio): qué se crea
+ *   count   → «¿Cuántos tienes?» producto por producto (Fabrizio, 21-dic-2026: en la foto hay uno de muestra, la IA
+ *             no puede contar 300 tornillos). NADA se crea hasta pulsar «Crear» al final
  *   done    → resumen y enlace a Productos
  *
  * La propuesta queda guardada en el servidor: si se cierra la pantalla, al volver se retoma en la revisión.
@@ -49,6 +51,9 @@ async function prepare(file) {
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** Cómo se dice la cantidad según la unidad del producto. */
+const UNIT_PLURAL = { unidad: 'unidades', metro: 'metros', kilo: 'kilos', litro: 'litros' }
+
 export default function ProductPhotoLoadPage() {
   const t = useT()
   const navigate = useNavigate()
@@ -66,6 +71,7 @@ export default function ProductPhotoLoadPage() {
   const [supplierId, setSupplierId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(null)
+  const [countIndex, setCountIndex] = useState(0)
   const alive = useRef(true)
   // se vuelve a poner en true al montar: en desarrollo React monta, desmonta y monta otra vez
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
@@ -179,6 +185,16 @@ export default function ProductPhotoLoadPage() {
   const allChecked = allNew.length > 0 && allNew.every((r) => r.checked)
   const toggleAll = () => setRows((prev) => prev.map((r) => (r.existing ? r : { ...r, checked: !allChecked })))
 
+  /** Los productos nuevos marcados: a cada uno se le pregunta cuántos tiene. */
+  const toCount = useMemo(() => rows.filter((r) => r.checked && !r.existing), [rows])
+  const goCount = () => {
+    if (!supplierId) { toast.error(t('Elige el proveedor de estos productos.')); return }
+    if (!summary.ok) return
+    setCountIndex(0)
+    setStage('count')
+    window.scrollTo({ top: 0 })
+  }
+
   const confirm = async () => {
     if (!supplierId) { toast.error(t('Elige el proveedor de estos productos.')); return }
     if (!summary.ok || saving) return
@@ -244,9 +260,9 @@ export default function ProductPhotoLoadPage() {
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {[
-              { icon: Camera, title: 'Toma las fotos', desc: 'De tus estantes, tu almacén, tu cuaderno o la lista de tu proveedor. Hasta {n} fotos.' },
-              { icon: Sparkles, title: 'La IA propone tus productos', desc: 'Lee las fotos y arma la lista con nombre, categoría y, si se ven, precio y cantidad.' },
-              { icon: ListChecks, title: 'Tú revisas y confirmas', desc: 'Corriges lo que haga falta y eliges qué se crea. Nada se guarda sin tu visto bueno.' },
+              { icon: Camera, title: 'Pon uno de cada producto', desc: 'Junta un ejemplar de cada cosa sobre una mesa (un taladro, un martillo, un kit de clavos…) y tómale una foto. Unos 30 por foto, hasta {n} fotos.' },
+              { icon: Sparkles, title: 'La IA reconoce tus productos', desc: 'Arma la lista con el nombre y la categoría de cada uno y, si hay un precio escrito, también el precio.' },
+              { icon: ListChecks, title: 'Te pregunta cuántos tienes', desc: 'Revisas la lista y respondes cuántos tienes de cada producto. Nada se guarda sin tu visto bueno.' },
             ].map((s, i) => (
               <div key={s.title} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
                 <div className="mb-3 flex items-center gap-3">
@@ -265,7 +281,7 @@ export default function ProductPhotoLoadPage() {
               ? t('Tienes 10 fotos al mes. Lo demás lo cargas a mano o desde Excel. No repitas productos en varias fotos.')
               : t('Durante tu primer mes puedes hacer hasta 10 cargas al día: monta todo tu inventario, una zona de tu negocio por carga. Después tendrás 10 fotos al mes para los productos nuevos. No repitas productos en varias fotos.')}</p>
             <ul className="mt-3 grid grid-cols-1 gap-1.5 text-sm sm:grid-cols-2">
-              {['Con buena luz, sin sombras ni reflejos', 'De frente, no de lado', 'Que se lean las etiquetas y los precios', 'Máximo {n} fotos por carga'].map((tip) => (
+              {['Uno de cada producto, separados y sin taparse', 'Con buena luz, desde arriba o de frente', 'Que se lean las etiquetas y las medidas', 'Máximo {n} fotos por carga'].map((tip) => (
                 <li key={tip} className="flex items-start gap-2"><CheckCircle2 size={15} className="mt-0.5 flex-shrink-0 text-amber-600" />{t(tip, { n: maxPhotos })}</li>
               ))}
             </ul>
@@ -374,7 +390,7 @@ export default function ProductPhotoLoadPage() {
             <>
               <div className="rounded-2xl border border-blue-100 bg-blue-50 px-5 py-4 text-sm text-blue-900">
                 <p className="font-bold">{t('Revisa la lista antes de crear nada')}</p>
-                <p className="mt-0.5">{t('Corrige nombres, precios y cantidades. Desmarca lo que no quieras. Sin precio, el producto queda con «Precio variable»; sin cantidad, con stock 0.')}</p>
+                <p className="mt-0.5">{t('Corrige nombres y precios y desmarca lo que no quieras. Después te preguntamos cuántos tienes de cada uno.')}</p>
               </div>
 
               <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -404,9 +420,9 @@ export default function ProductPhotoLoadPage() {
                   <span className="text-xs text-gray-400">{rows.length === 1 ? t('1 producto encontrado') : t('{n} productos encontrados', { n: rows.length })}</span>
                 </div>
                 {/* cabecera, sólo en PC */}
-                <div className="hidden grid-cols-[28px_minmax(0,2.2fr)_minmax(0,1.2fr)_110px_130px_110px_56px] gap-3 border-b border-gray-100 bg-gray-50 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-gray-400 lg:grid">
+                <div className="hidden grid-cols-[28px_minmax(0,2.2fr)_minmax(0,1.2fr)_110px_130px_56px] gap-3 border-b border-gray-100 bg-gray-50 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-gray-400 lg:grid">
                   <span /><span>{t('Producto')}</span><span>{t('Categoría')}</span><span>{t('Unidad')}</span>
-                  <span>{t('Precio de venta')}</span><span>{t('Stock inicial')}</span><span>{t('Foto')}</span>
+                  <span>{t('Precio de venta')}</span><span>{t('Foto')}</span>
                 </div>
                 <ul className="divide-y divide-gray-100">
                   {rows.map((r) => {
@@ -414,7 +430,7 @@ export default function ProductPhotoLoadPage() {
                     const url = photoUrl(r.photo)
                     return (
                       <li key={r.key} className={`px-4 py-3 ${r.checked ? '' : 'bg-gray-50/60'}`}>
-                        <div className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 lg:grid-cols-[28px_minmax(0,2.2fr)_minmax(0,1.2fr)_110px_130px_110px_56px] lg:items-start">
+                        <div className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 lg:grid-cols-[28px_minmax(0,2.2fr)_minmax(0,1.2fr)_110px_130px_56px] lg:items-start">
                           <input type="checkbox" className="mt-2.5 h-4 w-4 accent-blue-600" checked={r.checked}
                             aria-label={r.existing ? t('Actualizar su precio') : t('Crear este producto')}
                             onChange={(e) => patch(r.key, { checked: e.target.checked })} />
@@ -439,7 +455,7 @@ export default function ProductPhotoLoadPage() {
                             </div>
                           </div>
                           {/* en el móvil, los demás campos bajan a una segunda línea */}
-                          <div className="col-span-2 grid grid-cols-2 gap-3 lg:col-span-5 lg:grid-cols-[minmax(0,1.2fr)_110px_130px_110px_56px]">
+                          <div className="col-span-2 grid grid-cols-2 gap-3 lg:col-span-4 lg:grid-cols-[minmax(0,1.2fr)_110px_130px_56px]">
                             {r.existing ? (
                               <>
                                 <p className="hidden py-2 text-sm text-gray-400 lg:block">—</p>
@@ -474,16 +490,6 @@ export default function ProductPhotoLoadPage() {
                                 <span className="mt-0.5 block text-[11px] text-gray-400">{t('Hoy')}: {symbol} {r.existing.salePrice}</span>
                               )}
                             </label>
-                            {r.existing ? (
-                              <p className="py-2 text-sm text-gray-400"><span className="lg:hidden">{t('Stock')}: </span>{r.existing.currentStock}</p>
-                            ) : (
-                              <label>
-                                <span className="mb-0.5 block text-[11px] font-bold uppercase tracking-wide text-gray-400 lg:hidden">{t('Stock inicial')}</span>
-                                <input value={r.stock} onChange={(e) => patch(r.key, { stock: e.target.value })} disabled={!r.checked}
-                                  inputMode="decimal" placeholder="0"
-                                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-blue-400 disabled:bg-transparent disabled:text-gray-400" />
-                              </label>
-                            )}
                             <div className="hidden lg:block">
                               {url
                                 ? <img src={url} alt={t('Foto {n}', { n: r.photo })} className="h-10 w-10 rounded-lg object-cover ring-1 ring-gray-200" />
@@ -508,11 +514,18 @@ export default function ProductPhotoLoadPage() {
                 </button>
                 <div className="flex items-center gap-3">
                   {!supplierId && summary.create + summary.update > 0 && <span className="hidden text-xs font-semibold text-amber-700 sm:inline">{t('Falta elegir el proveedor')}</span>}
-                  <button onClick={confirm} disabled={!summary.ok || saving}
-                    className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/30 hover:bg-blue-700 disabled:opacity-40">
-                    {saving ? <Loader2 size={16} className="animate-spin" /> : <PackageCheck size={16} />}
-                    {confirmLabel(t, summary)}
-                  </button>
+                  {toCount.length > 0 ? (
+                    <button onClick={goCount} disabled={!summary.ok}
+                      className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/30 hover:bg-blue-700 disabled:opacity-40">
+                      {t('Siguiente: ¿cuántos tienes?')} <ArrowRight size={16} />
+                    </button>
+                  ) : (
+                    <button onClick={confirm} disabled={!summary.ok || saving}
+                      className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/30 hover:bg-blue-700 disabled:opacity-40">
+                      {saving ? <Loader2 size={16} className="animate-spin" /> : <PackageCheck size={16} />}
+                      {confirmLabel(t, summary)}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -520,7 +533,24 @@ export default function ProductPhotoLoadPage() {
         </div>
       )}
 
-      {/* ── 5. Resumen ── */}
+      {/* ── 5. ¿Cuántos tienes? ── */}
+      {stage === 'count' && toCount.length > 0 && (
+        <CountStep
+          t={t}
+          rows={toCount}
+          index={Math.min(countIndex, toCount.length - 1)}
+          setIndex={setCountIndex}
+          patch={patch}
+          photoUrl={photoUrl}
+          symbol={symbol}
+          saving={saving}
+          finishLabel={confirmLabel(t, summary)}
+          onBackToList={() => setStage('review')}
+          onFinish={confirm}
+        />
+      )}
+
+      {/* ── 6. Resumen ── */}
       {stage === 'done' && result && (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-gray-100 bg-white px-6 py-14 text-center shadow-sm">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600"><CheckCircle2 size={32} /></div>
@@ -548,6 +578,101 @@ export default function ProductPhotoLoadPage() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Una pregunta por producto: «¿Cuántos tienes?» (y el precio, que se puede dejar vacío). Enter = siguiente.
+ * Vacío = stock 0. En el último, el botón crea los productos.
+ */
+function CountStep({ t, rows, index, setIndex, patch, photoUrl, symbol, saving, finishLabel, onBackToList, onFinish }) {
+  const row = rows[index]
+  const last = index === rows.length - 1
+  const stockBad = row.stock.trim() !== '' && parseNumber(row.stock) == null
+  const priceBad = row.price.trim() !== '' && parseNumber(row.price) == null
+  const url = photoUrl(row.photo)
+  const unitWord = t(UNIT_PLURAL[row.unit] ?? 'unidades')
+
+  const step = (delta) => {
+    const n = parseNumber(row.stock) ?? 0
+    patch(row.key, { stock: String(Math.max(0, Math.round((n + delta) * 1000) / 1000)) })
+  }
+  const next = () => {
+    if (stockBad || priceBad) return
+    if (last) onFinish()
+    else { setIndex(index + 1); window.scrollTo({ top: 0 }) }
+  }
+  const onKey = (e) => { if (e.key === 'Enter') { e.preventDefault(); next() } }
+
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 pb-24">
+      <div>
+        <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-gray-500">
+          <span>{t('Producto {a} de {b}', { a: index + 1, b: rows.length })}</span>
+          <button onClick={onBackToList} className="text-blue-700 hover:underline">{t('Volver a la lista')}</button>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
+          <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${((index + 1) / rows.length) * 100}%` }} />
+        </div>
+      </div>
+
+      <div key={row.key} className="flex flex-col gap-5 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="flex items-start gap-4">
+          {url
+            ? <img src={url} alt={t('Foto {n}', { n: row.photo })} className="h-24 w-24 flex-shrink-0 rounded-xl object-cover ring-1 ring-gray-200" />
+            : <span className="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-xl bg-gray-100 text-xs font-bold text-gray-500">{t('Foto {n}', { n: row.photo })}</span>}
+          <div className="min-w-0">
+            <p className="text-lg font-bold leading-snug text-gray-900">{row.name}</p>
+            <p className="mt-0.5 text-sm text-gray-500">{[row.category, row.brand].filter(Boolean).join(' · ') || t('Sin categoría')}</p>
+          </div>
+        </div>
+
+        <label className="flex flex-col gap-2">
+          <span className="text-base font-bold text-gray-900">{t('¿Cuántos tienes?')}</span>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => step(-1)} aria-label={t('Uno menos')}
+              className="h-12 w-12 flex-shrink-0 rounded-xl border border-gray-200 text-xl font-bold text-gray-700 hover:bg-gray-50">−</button>
+            <input autoFocus value={row.stock} onChange={(e) => patch(row.key, { stock: e.target.value })} onKeyDown={onKey}
+              inputMode="decimal" placeholder="0" aria-label={t('¿Cuántos tienes?')}
+              className={`h-12 w-full min-w-0 rounded-xl border px-4 text-center text-2xl font-bold text-gray-900 outline-none focus:border-blue-400 ${stockBad ? 'border-red-300' : 'border-gray-200'}`} />
+            <button type="button" onClick={() => step(1)} aria-label={t('Uno más')}
+              className="h-12 w-12 flex-shrink-0 rounded-xl border border-gray-200 text-xl font-bold text-gray-700 hover:bg-gray-50">+</button>
+            <span className="w-20 flex-shrink-0 text-sm text-gray-500">{unitWord}</span>
+          </div>
+          {stockBad
+            ? <span className="text-xs font-semibold text-red-600">{t('Revisa el número')}</span>
+            : <span className="text-xs text-gray-400">{t('Si lo dejas vacío, queda con stock 0.')}</span>}
+        </label>
+
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-bold text-gray-700">{t('¿A cuánto lo vendes?')}</span>
+          <div className={`flex items-center rounded-xl border bg-white px-3 ${priceBad ? 'border-red-300' : 'border-gray-200'}`}>
+            <span className="text-sm text-gray-400">{symbol}</span>
+            <input value={row.price} onChange={(e) => patch(row.key, { price: e.target.value })} onKeyDown={onKey}
+              inputMode="decimal" placeholder={t('Variable')}
+              className="h-11 w-full min-w-0 bg-transparent px-2 text-base outline-none" />
+          </div>
+          {priceBad
+            ? <span className="text-xs font-semibold text-red-600">{t('Revisa el número')}</span>
+            : <span className="text-xs text-gray-400">{t('Opcional. Sin precio queda con «Precio variable».')}</span>}
+        </label>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-64">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+          <button onClick={() => (index === 0 ? onBackToList() : setIndex(index - 1))}
+            className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50">
+            <ArrowLeft size={14} />{t('Atrás')}
+          </button>
+          <button onClick={next} disabled={stockBad || priceBad || saving}
+            className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/30 hover:bg-blue-700 disabled:opacity-40">
+            {last
+              ? <>{saving ? <Loader2 size={16} className="animate-spin" /> : <PackageCheck size={16} />}{finishLabel}</>
+              : <>{t('Siguiente')} <ArrowRight size={16} /></>}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

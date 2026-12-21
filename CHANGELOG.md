@@ -6,6 +6,8 @@ Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada
 ## 1.58.0 — 2026-12-21 (Fabrizio: las fotos son para cuando el negocio es nuevo; después, 10 fotos al mes)
 
 - **Productos › Cargar con fotos** (API 1.44.0): el primer mes el aviso dice «Aprovecha ahora que tu negocio es nuevo»: hasta 10 cargas al día para montar todo el inventario y, después, 10 fotos al mes. Pasado el primer mes: «Para los productos nuevos que te lleguen», «Te quedan N fotos este mes», y no deja elegir más fotos de las que quedan. Si se acaban: «Ya usaste tus fotos de este mes» (vuelven a los 30 días de usarlas). Fuera «Hazlo bien, es una sola vez» y el enlace a subir de plan (el límite es el mismo en todos los planes). Textos en es/en/it.
+- **Paso nuevo «¿Cuántos tienes?»** (Fabrizio, 21-dic): en la foto va uno de muestra de cada producto, así que la IA no puede contar. Tras revisar la lista (nombre, categoría, precio), «Siguiente: ¿cuántos tienes?» pregunta producto por producto: foto, nombre, cantidad grande con − / +, la unidad en palabras y el precio (opcional). Enter pasa al siguiente; en el último, «Crear N productos». La columna «Stock inicial» sale de la lista. Si solo hay precios por actualizar, se confirma directo como antes.
+- Tutorial con la fórmula: «Pon uno de cada producto» (un taladro, un martillo, un kit de clavos…, unos 30 por foto), «La IA reconoce tus productos», «Te pregunta cuántos tienes». Consejos: separados y sin taparse, buena luz, que se lean etiquetas y medidas.
 
 ## 1.57.0 — 2026-12-20 (Fabrizio: en la prueba gratis, la carga con fotos ya no es una sola vez)
 
