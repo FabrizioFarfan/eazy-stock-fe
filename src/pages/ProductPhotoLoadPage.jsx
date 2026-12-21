@@ -130,7 +130,9 @@ export default function ProductPhotoLoadPage() {
     setError(null)
     setPhotos((prev) => {
       const room = maxPhotos - prev.length
-      if (files.length > room) toast.message(t('Máximo {n} fotos por carga.', { n: maxPhotos }))
+      if (files.length > room) toast.message(status?.limitUnit === 'PHOTOS'
+        ? t('Este mes te quedan {n} fotos.', { n: maxPhotos })
+        : t('Máximo {n} fotos por carga.', { n: maxPhotos }))
       return [...prev, ...files.slice(0, Math.max(0, room)).map((file) => ({
         id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, url: URL.createObjectURL(file),
       }))]
@@ -214,8 +216,8 @@ export default function ProductPhotoLoadPage() {
   }
 
   const remaining = status?.remaining ?? 0
-  // En la prueba gratis y en Pro el tope es por día: ya no es «una sola vez».
-  const lifetime = status?.limitScope !== 'DAILY'
+  // Negocio nuevo: 10 cargas al día para montar el inventario. Después: 10 fotos al mes (se cuentan fotos).
+  const monthly = status?.limitUnit === 'PHOTOS'
   const symbol = currencySymbol()
   const photoUrl = (n) => photos[n - 1]?.url ?? null
 
@@ -258,10 +260,10 @@ export default function ProductPhotoLoadPage() {
           </div>
 
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
-            <p className="flex items-center gap-2 text-base font-bold"><AlertTriangle size={18} />{lifetime ? t('Hazlo bien, es una sola vez') : t('Para que la lectura salga bien')}</p>
-            <p className="mt-1 text-sm">{lifetime
-              ? t('Lo que falte después lo cargas a mano. No repitas productos en varias fotos.')
-              : t('Puedes hacer varias cargas, una zona de tu negocio por carga. No repitas productos en varias fotos.')}</p>
+            <p className="flex items-center gap-2 text-base font-bold"><AlertTriangle size={18} />{monthly ? t('Para los productos nuevos que te lleguen') : t('Aprovecha ahora que tu negocio es nuevo')}</p>
+            <p className="mt-1 text-sm">{monthly
+              ? t('Tienes 10 fotos al mes. Lo demás lo cargas a mano o desde Excel. No repitas productos en varias fotos.')
+              : t('Durante tu primer mes puedes hacer hasta 10 cargas al día: monta todo tu inventario, una zona de tu negocio por carga. Después tendrás 10 fotos al mes para los productos nuevos. No repitas productos en varias fotos.')}</p>
             <ul className="mt-3 grid grid-cols-1 gap-1.5 text-sm sm:grid-cols-2">
               {['Con buena luz, sin sombras ni reflejos', 'De frente, no de lado', 'Que se lean las etiquetas y los precios', 'Máximo {n} fotos por carga'].map((tip) => (
                 <li key={tip} className="flex items-start gap-2"><CheckCircle2 size={15} className="mt-0.5 flex-shrink-0 text-amber-600" />{t(tip, { n: maxPhotos })}</li>
@@ -282,8 +284,8 @@ export default function ProductPhotoLoadPage() {
                 {t('Empezar')} <ArrowRight size={16} />
               </button>
               <span className="text-sm text-gray-500">
-                {status.limitScope === 'LIFETIME'
-                  ? t('Tienes 1 carga con fotos gratis.')
+                {monthly
+                  ? (remaining === 1 ? t('Te queda 1 foto este mes.') : t('Te quedan {n} fotos este mes.', { n: remaining }))
                   : remaining === 1 ? t('Te queda 1 carga hoy.') : t('Te quedan {n} cargas hoy.', { n: remaining })}
               </span>
             </div>
@@ -556,20 +558,15 @@ function confirmLabel(t, { create, update }) {
   return create === 1 ? t('Crear 1 producto') : t('Crear {n} productos', { n: create })
 }
 
-/** Sin cargas: la gratis ya se usó (→ planes) o se acabaron las de hoy. */
+/** Sin cargas: se acabaron las de hoy (negocio nuevo) o las fotos del mes. */
 function LimitBox({ t, status, message }) {
-  const lifetime = status?.limitScope !== 'DAILY'
+  const monthly = status?.limitUnit === 'PHOTOS'
   return (
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-      <p className="font-bold">{lifetime ? t('Ya usaste tu carga con fotos gratis') : t('Ya hiciste tus cargas con fotos de hoy')}</p>
-      <p className="mt-0.5 text-xs">{message ?? (lifetime
-        ? t('Con el plan Pro tienes hasta 10 cargas al día. Lo que falte también puedes cargarlo a mano o desde Excel.')
+      <p className="font-bold">{monthly ? t('Ya usaste tus fotos de este mes') : t('Ya hiciste tus cargas con fotos de hoy')}</p>
+      <p className="mt-0.5 text-xs">{message ?? (monthly
+        ? t('Cada foto vuelve a estar disponible a los 30 días de usarla. Mientras tanto puedes cargar productos a mano o desde Excel.')
         : t('Mañana tienes más. Mientras tanto puedes cargar productos a mano o desde Excel.'))}</p>
-      {lifetime && (
-        <Link to="/settings#plan" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
-          {t('Ver planes y subir de plan')} →
-        </Link>
-      )}
     </div>
   )
 }

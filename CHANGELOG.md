@@ -3,6 +3,10 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.58.0 — 2026-12-21 (Fabrizio: las fotos son para cuando el negocio es nuevo; después, 10 fotos al mes)
+
+- **Productos › Cargar con fotos** (API 1.44.0): el primer mes el aviso dice «Aprovecha ahora que tu negocio es nuevo»: hasta 10 cargas al día para montar todo el inventario y, después, 10 fotos al mes. Pasado el primer mes: «Para los productos nuevos que te lleguen», «Te quedan N fotos este mes», y no deja elegir más fotos de las que quedan. Si se acaban: «Ya usaste tus fotos de este mes» (vuelven a los 30 días de usarlas). Fuera «Hazlo bien, es una sola vez» y el enlace a subir de plan (el límite es el mismo en todos los planes). Textos en es/en/it.
+
 ## 1.57.0 — 2026-12-20 (Fabrizio: en la prueba gratis, la carga con fotos ya no es una sola vez)
 
 - **Productos › Cargar con fotos**: en la prueba gratis y en Pro hay hasta 10 cargas al día (API 1.43.0). El aviso «Hazlo bien, es una sola vez» solo sale cuando de verdad es una sola (Basic, o la prueba ya terminada); con cargas por día dice «Para que la lectura salga bien» y «Puedes hacer varias cargas, una zona de tu negocio por carga».
