@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Camera, CheckCircle2, Download, FileText, ImagePlus, ListChecks, Loader2,
-  Package, PackageCheck, Sparkles, Trash2, X,
+  Package, PackageCheck, Play, Sparkles, Trash2, X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { photoLoadsApi } from '../services/endpoints/photoLoads'
@@ -64,6 +64,7 @@ export default function ProductPhotoLoadPage() {
   const allowed = user?.role === 'OWNER' || can('canManageProducts')
 
   const [stage, setStage] = useState('loading')
+  const [video, setVideo] = useState(false) // el tutorial en vídeo (reel «Tu cuaderno»)
   const [status, setStatus] = useState(null)
   const [photos, setPhotos] = useState([]) // [{ id, file, url }]
   const [progress, setProgress] = useState(null) // { sent, total } mientras suben
@@ -239,8 +240,28 @@ export default function ProductPhotoLoadPage() {
   const symbol = currencySymbol()
   const photoUrl = (n) => photos[n - 1]?.url ?? null
 
+  useEffect(() => {
+    if (!video) return
+    const onKey = (e) => { if (e.key === 'Escape') setVideo(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [video])
+
   return (
     <div className="flex flex-col gap-5">
+      {/* Tutorial en vídeo: el reel «Tu cuaderno ya es tu inventario» (Fabrizio, 21-dic-2026) */}
+      {video && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setVideo(false)}>
+          <div className="relative" onClick={(e) => e.stopPropagation()}>
+            <video src="/tutoriales/tu-cuaderno.mp4" poster="/tutoriales/tu-cuaderno.jpg" controls autoPlay playsInline
+              className="max-h-[88vh] w-auto max-w-[92vw] rounded-2xl bg-black shadow-2xl" style={{ aspectRatio: '9 / 16' }} />
+            <button onClick={() => setVideo(false)} aria-label={t('Cerrar')}
+              className="absolute -right-3 -top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-gray-800 shadow-lg hover:bg-gray-100">
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+      )}
       <div className="flex items-center gap-3">
         <button onClick={() => navigate('/products')}
           className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50">
@@ -266,6 +287,10 @@ export default function ProductPhotoLoadPage() {
             <div className="min-w-0">
               <p className="text-lg font-bold text-gray-900">{t('Hola, soy Estoky')}</p>
               <p className="mt-0.5 text-sm leading-relaxed text-gray-600">{t('Leo tu cuaderno o tus productos y te armo el inventario. Tú solo revisas y confirmas.')}</p>
+              <button onClick={() => setVideo(true)}
+                className="mt-2.5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
+                <Play size={15} fill="currentColor" />{t('Mira cómo funciona')}<span className="font-medium text-blue-100">· 40 s</span>
+              </button>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
