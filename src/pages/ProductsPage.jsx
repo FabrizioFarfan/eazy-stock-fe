@@ -633,13 +633,13 @@ export default function ProductsPage() {
             <ActionTile icon={FileSpreadsheet} label={t('Importar')} hint={t('Todo tu inventario desde Excel')} to="/products/import" />
             <ActionTile icon={Download} label={t('Exportar')} hint={t('Tu catálogo a Excel')} to="/products/export" />
             {showPhotoLoad && (
-              <ActionTile icon={Camera} label={t('Cargar con fotos')} hint={photoLoadStatus.pending ? t('Tienes una lista por revisar') : t('La IA arma tu lista desde fotos')} to="/products/photos" className="col-span-2 lg:col-span-1" />
+              <ActionTile icon={Camera} label={t('Cargar con fotos')} hint={photoLoadStatus.pending ? t('Tienes una lista por revisar') : t('Estoky arma tu lista desde fotos')} to="/products/photos" className="col-span-2 lg:col-span-1" />
             )}
           </div>
         )}
         {!isManager && showPhotoLoad && (
           <div className="grid grid-cols-1 gap-3">
-            <ActionTile icon={Camera} label={t('Cargar con fotos')} hint={photoLoadStatus.pending ? t('Tienes una lista por revisar') : t('La IA arma tu lista desde fotos')} to="/products/photos" />
+            <ActionTile icon={Camera} label={t('Cargar con fotos')} hint={photoLoadStatus.pending ? t('Tienes una lista por revisar') : t('Estoky arma tu lista desde fotos')} to="/products/photos" />
           </div>
         )}
       </div>

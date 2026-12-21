@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext'
 import { useSuppliers, useCreateSupplier } from '../hooks/useSuppliers'
 import { PRODUCTS_KEY } from '../hooks/useProducts'
 import EntityPicker from '../components/ui/EntityPicker'
+import Estoky from '../components/ui/Estoky'
 import { getErrorCode, getErrorMessage } from '../utils/handleApiError'
 import { shrinkImage } from '../utils/productImage'
 import { currencySymbol } from '../utils/formatMoney'
@@ -248,7 +249,7 @@ export default function ProductPhotoLoadPage() {
         </button>
         <div className="min-w-0">
           <h2 className="text-xl font-bold leading-tight text-gray-900 sm:text-2xl">{t('Carga tu inventario con fotos')}</h2>
-          <p className="flex items-center gap-1 text-xs font-medium text-blue-600"><Sparkles size={12} />{t('Con inteligencia artificial')}</p>
+          <p className="flex items-center gap-1 text-xs font-medium text-blue-600"><Estoky size={16} animated={false} />{t('Con Estoky, la IA de Eazy Stock')}</p>
         </div>
       </div>
 
@@ -259,10 +260,18 @@ export default function ProductPhotoLoadPage() {
       {/* ── 1. Tres pasos y el aviso ── */}
       {stage === 'intro' && (
         <div className="flex flex-col gap-5">
+          {/* Estoky se presenta (Fabrizio, 21-dic-2026) */}
+          <div className="flex items-center gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white p-4 sm:p-5">
+            <Estoky size={72} />
+            <div className="min-w-0">
+              <p className="text-lg font-bold text-gray-900">{t('Hola, soy Estoky')}</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-gray-600">{t('Leo tu cuaderno o tus productos y te armo el inventario. Tú solo revisas y confirmas.')}</p>
+            </div>
+          </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {[
               { icon: Camera, title: 'Toma las fotos', desc: 'De tu cuaderno u hoja de inventario, o de tus productos. Hasta {n} fotos.' },
-              { icon: Sparkles, title: 'La IA lee y reconoce', desc: 'Arma la lista con el nombre y la categoría de cada producto y lo que esté escrito: proveedor, cantidad, costo y precio.' },
+              { icon: Sparkles, title: 'Estoky lee y reconoce', desc: 'Arma la lista con el nombre y la categoría de cada producto y lo que esté escrito: proveedor, cantidad, costo y precio.' },
               { icon: ListChecks, title: 'Te pregunta cuántos tienes', desc: 'Revisas la lista y respondes cuántos tienes de cada producto. Nada se guarda sin tu visto bueno.' },
             ].map((s, i) => (
               <div key={s.title} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -282,7 +291,7 @@ export default function ProductPhotoLoadPage() {
               <div className="mb-2 flex items-center gap-2">
                 <FileText size={18} className="text-blue-600" />
                 <p className="text-base font-bold text-gray-900">{t('Tu cuaderno u hoja')}</p>
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">{t('La IA lo lee mejor')}</span>
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">{t('Estoky lo lee mejor')}</span>
               </div>
               <p className="text-sm leading-relaxed text-gray-600">{t('Escribe lo que tienes por proveedor: el nombre del proveedor como título y debajo sus productos con cantidad, costo y precio. Una foto por hoja.')}</p>
               <pre className="mt-3 overflow-x-auto rounded-xl bg-gray-50 px-3 py-2.5 font-mono text-[11px] leading-relaxed text-gray-700 ring-1 ring-gray-100">{t('PROVEEDOR: Ferrexa\nPRODUCTO          CANT.  COSTO  PRECIO\nMartillo 16 oz      12  18.00   25.00\nClavo 2" (kilo)     30   6.50    9.00')}</pre>
@@ -396,8 +405,8 @@ export default function ProductPhotoLoadPage() {
       {/* ── 3. Leyendo ── */}
       {stage === 'reading' && (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-gray-100 bg-white px-6 py-20 text-center shadow-sm">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"><Loader2 size={30} className="animate-spin" /></div>
-          <p className="text-lg font-bold text-gray-900">{t('Leyendo tus fotos…')}</p>
+          <Estoky size={96} mood="lee" />
+          <p className="text-lg font-bold text-gray-900">{t('Estoky está leyendo tus fotos…')}</p>
           <p className="max-w-md text-sm text-gray-500">{t('Suele tardar entre uno y tres minutos. Puedes dejar esta pantalla abierta o volver luego: tu lista te espera aquí.')}</p>
         </div>
       )}
@@ -593,7 +602,7 @@ export default function ProductPhotoLoadPage() {
       {/* ── 6. Resumen ── */}
       {stage === 'done' && result && (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-gray-100 bg-white px-6 py-14 text-center shadow-sm">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600"><CheckCircle2 size={32} /></div>
+          <Estoky size={88} mood="feliz" />
           <p className="text-xl font-bold text-gray-900">
             {result.created === 1 ? t('Listo: 1 producto creado') : t('Listo: {n} productos creados', { n: result.created })}
           </p>

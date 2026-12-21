@@ -259,7 +259,7 @@ export default function StockPage() {
               onClick={() => setShowReceiptModal(true)} />
             {showPhotoReceipt && (
               <ActionTile icon={Camera} label={t('Recibir con fotos')} data-testid="stock-photo-receipt"
-                hint={photoReceiptStatus.pending ? t('Tienes una lectura por revisar') : t('Foto de la factura o del cuaderno y la IA la llena')}
+                hint={photoReceiptStatus.pending ? t('Tienes una lectura por revisar') : t('Foto de la factura o del cuaderno y Estoky la llena')}
                 onClick={() => navigate('/stock/recepcion-fotos')} />
             )}
             <ActionTile icon={SlidersHorizontal} label={t('Ajuste de stock')} hint={t('Corrige lo que no cuadra con el conteo')}

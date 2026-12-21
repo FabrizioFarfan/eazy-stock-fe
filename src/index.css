@@ -806,3 +806,16 @@ html.dark .active\:bg-blue-50\/60:active { background-color: rgb(30 58 138 / 0.3
 html.dark .text-amber-800\/80 { color: rgb(253 230 138 / 0.85); }
 /* El placeholder gris claro parecía texto escrito sobre el input oscuro. */
 html.dark .placeholder-gray-300::placeholder { color: #6B7280; }
+
+/* ── Estoky (components/ui/Estoky.jsx): parpadeo, respiración, leyendo y salto ── */
+@keyframes estoky-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes estoky-idle { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-1.5px) scale(1.01, 0.99); } }
+@keyframes estoky-read { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg) translateY(-2px); } }
+@keyframes estoky-hop { 0%, 60%, 100% { transform: translateY(0) scale(1, 1); } 20% { transform: translateY(0) scale(1.06, 0.92); } 40% { transform: translateY(-14px) scale(0.97, 1.04); } }
+.estoky-blink { transform-box: fill-box; transform-origin: center; animation: estoky-blink 4.2s infinite; }
+.estoky-idle { animation: estoky-idle 3s ease-in-out infinite; }
+.estoky-read { animation: estoky-read 1.6s ease-in-out infinite; }
+.estoky-hop { animation: estoky-hop 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .estoky-blink, .estoky-idle, .estoky-read, .estoky-hop { animation: none; }
+}

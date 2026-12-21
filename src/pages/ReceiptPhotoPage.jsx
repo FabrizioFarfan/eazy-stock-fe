@@ -12,6 +12,7 @@ import { useSuppliers, useCreateSupplier } from '../hooks/useSuppliers'
 import { PRODUCTS_KEY, useProductSearch } from '../hooks/useProducts'
 import { useDebounce } from '../hooks/useDebounce'
 import EntityPicker from '../components/ui/EntityPicker'
+import Estoky from '../components/ui/Estoky'
 import SupplierReceiptModal from '../components/stock/SupplierReceiptModal'
 import { getErrorCode, getErrorMessage } from '../utils/handleApiError'
 import { shrinkImage } from '../utils/productImage'
@@ -307,7 +308,7 @@ export default function ReceiptPhotoPage() {
         </button>
         <div className="min-w-0">
           <h2 className="text-xl font-bold leading-tight text-gray-900 sm:text-2xl">{t('Recibir mercadería con fotos')}</h2>
-          <p className="flex items-center gap-1 text-xs font-medium text-blue-600"><Sparkles size={12} />{t('Con inteligencia artificial')}</p>
+          <p className="flex items-center gap-1 text-xs font-medium text-blue-600"><Estoky size={16} animated={false} />{t('Con Estoky, la IA de Eazy Stock')}</p>
         </div>
       </div>
 
@@ -389,7 +390,7 @@ export default function ReceiptPhotoPage() {
               <ol className="mt-3 space-y-3 text-sm text-gray-600">
                 {[
                   'Le sacas una foto al documento de la compra: factura, guía, nota de pedido o tu cuaderno.',
-                  'La IA copia cada línea y reconoce los productos que ya tienes.',
+                  'Estoky copia cada línea y reconoce los productos que ya tienes.',
                   'Tú revisas: lo que no reconoció lo buscas o lo creas ahí mismo.',
                   'Se abre la recepción ya llena. Nada entra al stock hasta que la guardas.',
                 ].map((step, i) => (
@@ -415,8 +416,8 @@ export default function ReceiptPhotoPage() {
       {/* ── 2. Leyendo ── */}
       {stage === 'reading' && (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-gray-100 bg-white px-6 py-20 text-center shadow-sm">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"><Loader2 size={30} className="animate-spin" /></div>
-          <p className="text-lg font-bold text-gray-900">{t('Leyendo el documento…')}</p>
+          <Estoky size={96} mood="lee" />
+          <p className="text-lg font-bold text-gray-900">{t('Estoky está leyendo el documento…')}</p>
           <p className="max-w-md text-sm text-gray-500">{t('Suele tardar menos de un minuto. Puedes dejar esta pantalla abierta o volver luego: la lectura te espera aquí.')}</p>
         </div>
       )}
