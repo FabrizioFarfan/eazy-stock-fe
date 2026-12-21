@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Camera, CheckCircle2, ImagePlus, ListChecks, Loader2,
-  PackageCheck, Sparkles, Trash2, X,
+  AlertTriangle, ArrowLeft, ArrowRight, Camera, CheckCircle2, Download, FileText, ImagePlus, ListChecks, Loader2,
+  Package, PackageCheck, Sparkles, Trash2, X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { photoLoadsApi } from '../services/endpoints/photoLoads'
@@ -15,14 +15,15 @@ import { getErrorCode, getErrorMessage } from '../utils/handleApiError'
 import { shrinkImage } from '../utils/productImage'
 import { currencySymbol } from '../utils/formatMoney'
 import {
-  MAX_PHOTO_BYTES, PHOTO_UNITS, buildConfirmBody, keepFailed, parseNumber, reviewSummary, toRows,
+  MAX_PHOTO_BYTES, PHOTO_UNITS, SUPPLIER_GENERAL, SUPPLIER_NEW, buildConfirmBody, keepFailed, parseNumber, reviewSummary, toRows,
 } from '../utils/photoLoad'
 import { useT } from '../i18n'
 
 /**
  * «Carga tu inventario con fotos» (Frank, 21-nov-2026): la primera función con IA.
  *
- *   intro   → tres pasos y la fórmula: uno de cada producto juntos en la foto
+ *   intro   → tres pasos y las dos fórmulas: la hoja o el cuaderno por bloques de proveedor (con la hoja para
+ *             imprimir) o uno de cada producto juntos en la foto
  *   photos  → hasta 10 fotos, reducidas aquí a ~1500 px antes de subir
  *   reading → se suben de una en una y la IA las lee (el servidor responde enseguida; aquí se pregunta cada 3 s)
  *   review  → la lista editable (nombre, categoría, precio): qué se crea
@@ -188,7 +189,7 @@ export default function ProductPhotoLoadPage() {
   /** Los productos nuevos marcados: a cada uno se le pregunta cuántos tiene. */
   const toCount = useMemo(() => rows.filter((r) => r.checked && !r.existing), [rows])
   const goCount = () => {
-    if (!supplierId) { toast.error(t('Elige el proveedor de estos productos.')); return }
+    if (summary.needsGeneral && !supplierId) { toast.error(t('Elige el proveedor de estos productos.')); return }
     if (!summary.ok) return
     setCountIndex(0)
     setStage('count')
@@ -196,7 +197,7 @@ export default function ProductPhotoLoadPage() {
   }
 
   const confirm = async () => {
-    if (!supplierId) { toast.error(t('Elige el proveedor de estos productos.')); return }
+    if (summary.needsGeneral && !supplierId) { toast.error(t('Elige el proveedor de estos productos.')); return }
     if (!summary.ok || saving) return
     setSaving(true)
     try {
@@ -260,8 +261,8 @@ export default function ProductPhotoLoadPage() {
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {[
-              { icon: Camera, title: 'Pon uno de cada producto', desc: 'Junta un ejemplar de cada cosa sobre una mesa (un taladro, un martillo, un kit de clavos…) y tómale una foto. Unos 30 por foto, hasta {n} fotos.' },
-              { icon: Sparkles, title: 'La IA reconoce tus productos', desc: 'Arma la lista con el nombre y la categoría de cada uno y, si hay un precio escrito, también el precio.' },
+              { icon: Camera, title: 'Toma las fotos', desc: 'De tu cuaderno u hoja de inventario, o de tus productos. Hasta {n} fotos.' },
+              { icon: Sparkles, title: 'La IA lee y reconoce', desc: 'Arma la lista con el nombre y la categoría de cada producto y lo que esté escrito: proveedor, cantidad, costo y precio.' },
               { icon: ListChecks, title: 'Te pregunta cuántos tienes', desc: 'Revisas la lista y respondes cuántos tienes de cada producto. Nada se guarda sin tu visto bueno.' },
             ].map((s, i) => (
               <div key={s.title} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -275,13 +276,37 @@ export default function ProductPhotoLoadPage() {
             ))}
           </div>
 
+          {/* Las dos fórmulas (Fabrizio, 21-dic-2026) */}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="rounded-2xl border-2 border-blue-200 bg-white p-5 shadow-sm">
+              <div className="mb-2 flex items-center gap-2">
+                <FileText size={18} className="text-blue-600" />
+                <p className="text-base font-bold text-gray-900">{t('Tu cuaderno u hoja')}</p>
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">{t('La IA lo lee mejor')}</span>
+              </div>
+              <p className="text-sm leading-relaxed text-gray-600">{t('Escribe lo que tienes por proveedor: el nombre del proveedor como título y debajo sus productos con cantidad, costo y precio. Una foto por hoja.')}</p>
+              <pre className="mt-3 overflow-x-auto rounded-xl bg-gray-50 px-3 py-2.5 font-mono text-[11px] leading-relaxed text-gray-700 ring-1 ring-gray-100">{t('PROVEEDOR: Ferrexa\nPRODUCTO          CANT.  COSTO  PRECIO\nMartillo 16 oz      12  18.00   25.00\nClavo 2" (kilo)     30   6.50    9.00')}</pre>
+              <a href="/hoja-inventario.pdf" download="hoja-inventario-eazy-stock.pdf"
+                className="mt-3 inline-flex items-center gap-2 rounded-xl border border-blue-200 px-4 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-50">
+                <Download size={15} />{t('Descargar la hoja para imprimir')}
+              </a>
+            </div>
+            <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+              <div className="mb-2 flex items-center gap-2">
+                <Package size={18} className="text-blue-600" />
+                <p className="text-base font-bold text-gray-900">{t('Tus productos')}</p>
+              </div>
+              <p className="text-sm leading-relaxed text-gray-600">{t('Junta uno de cada producto sobre una mesa (un taladro, un martillo, un kit de clavos…), separados y sin taparse. Unos 30 por foto. Cuántos tienes te lo preguntamos después.')}</p>
+            </div>
+          </div>
+
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
             <p className="flex items-center gap-2 text-base font-bold"><AlertTriangle size={18} />{monthly ? t('Para los productos nuevos que te lleguen') : t('Aprovecha ahora que tu negocio es nuevo')}</p>
             <p className="mt-1 text-sm">{monthly
               ? t('Tienes 10 fotos al mes. Lo demás lo cargas a mano o desde Excel. No repitas productos en varias fotos.')
               : t('Durante tu primer mes puedes hacer hasta 10 cargas al día: monta todo tu inventario, una zona de tu negocio por carga. Después tendrás 10 fotos al mes para los productos nuevos. No repitas productos en varias fotos.')}</p>
             <ul className="mt-3 grid grid-cols-1 gap-1.5 text-sm sm:grid-cols-2">
-              {['Uno de cada producto, separados y sin taparse', 'Con buena luz, desde arriba o de frente', 'Que se lean las etiquetas y las medidas', 'Máximo {n} fotos por carga'].map((tip) => (
+              {['Con buena luz, desde arriba o de frente', 'Que se lea bien: letra clara, etiquetas y medidas', 'Una hoja o una mesa por foto', 'Máximo {n} fotos por carga'].map((tip) => (
                 <li key={tip} className="flex items-start gap-2"><CheckCircle2 size={15} className="mt-0.5 flex-shrink-0 text-amber-600" />{t(tip, { n: maxPhotos })}</li>
               ))}
             </ul>
@@ -395,8 +420,8 @@ export default function ProductPhotoLoadPage() {
 
               <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
                 <EntityPicker
-                  label={<>{t('Proveedor de estos productos')} <span className="text-red-500">*</span></>}
-                  helperText={t('Uno para todos. Después puedes cambiarlo producto por producto.')}
+                  label={<>{t('Proveedor para los que no tienen uno')} {summary.needsGeneral && <span className="text-red-500">*</span>}</>}
+                  helperText={t('Si en la hoja estaba escrito el proveedor, cada producto ya lleva el suyo. Puedes cambiarlo en cada fila.')}
                   items={suppliers}
                   value={supplierId}
                   onChange={setSupplierId}
@@ -451,6 +476,18 @@ export default function ProductPhotoLoadPage() {
                               {r.confidence === 'LOW' && !r.existing && <span className="font-semibold text-amber-600">{t('No se veía claro: revísalo')}</span>}
                               {r.brand && !r.existing && <span className="text-gray-400">{t('Marca')}: {r.brand}</span>}
                               {problem && r.checked && <span className="font-semibold text-red-600">{t(PROBLEM_TEXT[problem])}</span>}
+                              {!r.existing && (
+                                <label className="flex items-center gap-1.5 text-gray-500">
+                                  {t('Proveedor')}:
+                                  <select value={r.supplierChoice} onChange={(e) => patch(r.key, { supplierChoice: e.target.value })} disabled={!r.checked}
+                                    className="max-w-[14rem] rounded-md border border-gray-200 bg-white px-1.5 py-0.5 text-xs font-semibold text-gray-700 outline-none focus:border-blue-400 disabled:text-gray-400">
+                                    <option value={SUPPLIER_GENERAL}>{t('El de toda la carga')}</option>
+                                    {r.writtenSupplier && !r.matchedSupplier && <option value={SUPPLIER_NEW}>{t('Nuevo: {name}', { name: r.writtenSupplier })}</option>}
+                                    {r.matchedSupplier && !suppliers.some((x) => x.id === r.matchedSupplier.id) && <option value={r.matchedSupplier.id}>{r.matchedSupplier.name}</option>}
+                                    {suppliers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                                  </select>
+                                </label>
+                              )}
                               {r.failure && <span className="font-semibold text-red-600">{r.failure}</span>}
                             </div>
                           </div>
@@ -513,7 +550,7 @@ export default function ProductPhotoLoadPage() {
                   <Trash2 size={14} />{t('Descartar')}
                 </button>
                 <div className="flex items-center gap-3">
-                  {!supplierId && summary.create + summary.update > 0 && <span className="hidden text-xs font-semibold text-amber-700 sm:inline">{t('Falta elegir el proveedor')}</span>}
+                  {summary.needsGeneral && !supplierId && summary.create + summary.update > 0 && <span className="hidden text-xs font-semibold text-amber-700 sm:inline">{t('Falta elegir el proveedor')}</span>}
                   {toCount.length > 0 ? (
                     <button onClick={goCount} disabled={!summary.ok}
                       className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/30 hover:bg-blue-700 disabled:opacity-40">
@@ -543,6 +580,9 @@ export default function ProductPhotoLoadPage() {
           patch={patch}
           photoUrl={photoUrl}
           symbol={symbol}
+          supplierLabel={(r) => (r.supplierChoice === SUPPLIER_NEW ? t('Nuevo: {name}', { name: r.writtenSupplier })
+            : r.supplierChoice === SUPPLIER_GENERAL ? suppliers.find((x) => x.id === supplierId)?.name
+              : suppliers.find((x) => x.id === r.supplierChoice)?.name ?? r.matchedSupplier?.name)}
           saving={saving}
           finishLabel={confirmLabel(t, summary)}
           onBackToList={() => setStage('review')}
@@ -586,11 +626,13 @@ export default function ProductPhotoLoadPage() {
  * Una pregunta por producto: «¿Cuántos tienes?» (y el precio, que se puede dejar vacío). Enter = siguiente.
  * Vacío = stock 0. En el último, el botón crea los productos.
  */
-function CountStep({ t, rows, index, setIndex, patch, photoUrl, symbol, saving, finishLabel, onBackToList, onFinish }) {
+function CountStep({ t, rows, index, setIndex, patch, photoUrl, symbol, supplierLabel, saving, finishLabel, onBackToList, onFinish }) {
   const row = rows[index]
   const last = index === rows.length - 1
   const stockBad = row.stock.trim() !== '' && parseNumber(row.stock) == null
   const priceBad = row.price.trim() !== '' && parseNumber(row.price) == null
+  const costBad = (row.cost ?? '').trim() !== '' && parseNumber(row.cost) == null
+  const supplierText = supplierLabel(row)
   const url = photoUrl(row.photo)
   const unitWord = t(UNIT_PLURAL[row.unit] ?? 'unidades')
 
@@ -599,7 +641,7 @@ function CountStep({ t, rows, index, setIndex, patch, photoUrl, symbol, saving, 
     patch(row.key, { stock: String(Math.max(0, Math.round((n + delta) * 1000) / 1000)) })
   }
   const next = () => {
-    if (stockBad || priceBad) return
+    if (stockBad || priceBad || costBad) return
     if (last) onFinish()
     else { setIndex(index + 1); window.scrollTo({ top: 0 }) }
   }
@@ -625,6 +667,7 @@ function CountStep({ t, rows, index, setIndex, patch, photoUrl, symbol, saving, 
           <div className="min-w-0">
             <p className="text-lg font-bold leading-snug text-gray-900">{row.name}</p>
             <p className="mt-0.5 text-sm text-gray-500">{[row.category, row.brand].filter(Boolean).join(' · ') || t('Sin categoría')}</p>
+            {supplierText && <p className="mt-0.5 text-xs font-semibold text-gray-400">{t('Proveedor')}: {supplierText}</p>}
           </div>
         </div>
 
@@ -657,6 +700,19 @@ function CountStep({ t, rows, index, setIndex, patch, photoUrl, symbol, saving, 
             ? <span className="text-xs font-semibold text-red-600">{t('Revisa el número')}</span>
             : <span className="text-xs text-gray-400">{t('Opcional. Sin precio queda con «Precio variable».')}</span>}
         </label>
+
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-bold text-gray-700">{t('¿Cuánto te cuesta?')}</span>
+          <div className={`flex items-center rounded-xl border bg-white px-3 ${costBad ? 'border-red-300' : 'border-gray-200'}`}>
+            <span className="text-sm text-gray-400">{symbol}</span>
+            <input value={row.cost ?? ''} onChange={(e) => patch(row.key, { cost: e.target.value })} onKeyDown={onKey}
+              inputMode="decimal" placeholder="0"
+              className="h-11 w-full min-w-0 bg-transparent px-2 text-base outline-none" />
+          </div>
+          {costBad
+            ? <span className="text-xs font-semibold text-red-600">{t('Revisa el número')}</span>
+            : <span className="text-xs text-gray-400">{t('Opcional. Lo que pagas al proveedor por cada uno.')}</span>}
+        </label>
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-64">
@@ -665,7 +721,7 @@ function CountStep({ t, rows, index, setIndex, patch, photoUrl, symbol, saving, 
             className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50">
             <ArrowLeft size={14} />{t('Atrás')}
           </button>
-          <button onClick={next} disabled={stockBad || priceBad || saving}
+          <button onClick={next} disabled={stockBad || priceBad || costBad || saving}
             className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/30 hover:bg-blue-700 disabled:opacity-40">
             {last
               ? <>{saving ? <Loader2 size={16} className="animate-spin" /> : <PackageCheck size={16} />}{finishLabel}</>

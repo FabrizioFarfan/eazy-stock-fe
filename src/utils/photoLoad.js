@@ -13,6 +13,12 @@ export function parseNumber(raw) {
   return Number.isFinite(n) && n >= 0 ? n : null
 }
 
+/** Proveedor de una fila (21-dic-2026, hojas por bloques de proveedor): el de toda la carga, uno nuevo con el nombre escrito, o el id de uno que ya existe. */
+export const SUPPLIER_GENERAL = 'GENERAL'
+export const SUPPLIER_NEW = 'NEW'
+
+const compact = (text) => (text ?? '').replace(/\s+/g, '').toLowerCase()
+
 /**
  * Lo que propone la IA → filas editables. Lo que ya existe en el catálogo llega SIN marcar («saltar»):
  * marcarlo es «actualizar su precio». Lo nuevo llega marcado.
@@ -27,6 +33,11 @@ export function toRows(items = []) {
     barcode: it.barcode ?? '',
     price: it.salePrice != null ? String(it.salePrice) : '',
     stock: it.quantity != null ? String(it.quantity) : '',
+    cost: it.cost != null ? String(it.cost) : '',
+    // el proveedor escrito en la hoja: si ya existe se usa ese; si no, se propone crearlo
+    writtenSupplier: it.supplierName ?? '',
+    matchedSupplier: it.supplier ?? null,
+    supplierChoice: it.supplier?.id ?? (it.supplierName ? SUPPLIER_NEW : SUPPLIER_GENERAL),
     confidence: it.confidence ?? 'MEDIUM',
     photo: it.photo ?? 1,
     existing: it.existing ?? null,
@@ -42,25 +53,40 @@ export function reviewSummary(rows) {
   const problems = {}
   let create = 0
   let update = 0
+  let needsGeneral = false
   const seen = new Set()
   for (const r of rows) {
     if (!r.checked) continue
     const price = parseNumber(r.price)
+    const cost = r.cost ?? ''
     const badNumber = (r.price.trim() !== '' && price == null) || (r.stock.trim() !== '' && parseNumber(r.stock) == null)
+      || (cost.trim() !== '' && parseNumber(cost) == null)
     if (r.existing) {
       if (badNumber) problems[r.key] = 'NUMBER'
       else if (price == null || price <= 0) problems[r.key] = 'PRICE'
       update += 1
       continue
     }
-    const compact = r.name.replace(/\s+/g, '').toLowerCase()
-    if (compact === '') problems[r.key] = 'NAME'
-    else if (seen.has(compact)) problems[r.key] = 'DUPLICATE'
+    // el mismo producto con otro proveedor no es repetido (dos bloques de la hoja)
+    const name = compact(r.name)
+    const key = `${name}|${supplierKey(r)}`
+    if (name === '') problems[r.key] = 'NAME'
+    else if (seen.has(key)) problems[r.key] = 'DUPLICATE'
     else if (badNumber) problems[r.key] = 'NUMBER'
-    seen.add(compact)
+    seen.add(key)
     create += 1
+    if (supplierChoice(r) === SUPPLIER_GENERAL) needsGeneral = true
   }
-  return { create, update, problems, ok: Object.keys(problems).length === 0 && create + update > 0 }
+  return { create, update, problems, needsGeneral, ok: Object.keys(problems).length === 0 && create + update > 0 }
+}
+
+function supplierChoice(r) {
+  return r.supplierChoice ?? SUPPLIER_GENERAL
+}
+
+function supplierKey(r) {
+  const choice = supplierChoice(r)
+  return choice === SUPPLIER_NEW ? `new:${compact(r.writtenSupplier)}` : choice
 }
 
 /** El cuerpo de POST /photo-loads/{id}/confirm con lo marcado. Sin precio → el servidor lo deja «Precio variable». */
@@ -71,6 +97,11 @@ export function buildConfirmBody(rows, supplierId) {
       return { name: r.existing.name, salePrice: price, action: 'UPDATE', existingId: r.existing.id }
     }
     const stock = parseNumber(r.stock)
+    const cost = parseNumber(r.cost)
+    const choice = supplierChoice(r)
+    const own = choice === SUPPLIER_GENERAL ? {}
+      : choice === SUPPLIER_NEW ? { supplierName: r.writtenSupplier.replace(/\s+/g, ' ').trim() }
+        : { supplierId: choice }
     return {
       name: r.name.replace(/\s+/g, ' ').trim(),
       category: r.category.trim() || null,
@@ -80,9 +111,11 @@ export function buildConfirmBody(rows, supplierId) {
       salePrice: price != null && price > 0 ? price : null,
       stock: stock != null && stock > 0 ? stock : null,
       action: 'CREATE',
+      ...own,
+      ...(cost != null && cost > 0 ? { cost } : {}),
     }
   })
-  return { supplierId, items }
+  return { supplierId: supplierId ?? null, items }
 }
 
 /** Tras confirmar: sólo quedan a la vista las filas que el servidor no pudo crear, con su motivo. */
