@@ -272,6 +272,13 @@ export default function ProductPhotoLoadPage() {
           <h2 className="text-xl font-bold leading-tight text-gray-900 sm:text-2xl">{t('Carga tu inventario con fotos')}</h2>
           <p className="flex items-center gap-1 text-xs font-medium text-blue-600"><Estoky size={16} animated={false} />{t('Con Estoky, la IA de Eazy Stock')}</p>
         </div>
+        {/* Fuera de la presentación (p. ej. al volver con una lista a medio revisar) el tutorial sigue a mano (Frank, 21-dic-2026) */}
+        {stage !== 'intro' && stage !== 'loading' && (
+          <button onClick={() => setVideo(true)}
+            className="ml-auto inline-flex flex-shrink-0 items-center gap-2 rounded-xl border border-blue-200 px-3 py-2 text-sm font-bold text-blue-700 hover:bg-blue-50">
+            <Play size={14} fill="currentColor" /><span className="hidden sm:inline">{t('Mira cómo funciona')}</span>
+          </button>
+        )}
       </div>
 
       {stage === 'loading' && (

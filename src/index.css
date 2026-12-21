@@ -467,6 +467,20 @@ html.dark .ez-sidebar .hover\:bg-gray-200\/70:hover { background-color: rgb(75 8
 html.dark [class*="from-blue-50"] { background-image: none; background-color: #1F2937; }
 html.dark .border-blue-100 { border-color: rgb(30 64 175 / 0.4); }
 
+/* Blanco translúcido casi opaco (barras fijas de abajo con backdrop-blur, botones sobre una foto):
+   `bg-white/95` es OTRA clase que `bg-white` y se quedaba BLANCA en dark con la letra clara encima
+   (Frank, 21-dic-2026: «bg blanco con letra blanca, siempre tenemos ese error»). Se mapean todas las
+   opacidades altas de una vez; las bajas (/5…/40) son velos sobre cabeceras oscuras y no se tocan.
+   El test src/utils/darkMode.test.mjs falla si aparece un fondo claro sin su línea aquí. */
+html.dark .bg-white\/50 { background-color: rgb(31 41 55 / 0.5); }
+html.dark .bg-white\/60 { background-color: rgb(31 41 55 / 0.6); }
+html.dark .bg-white\/70 { background-color: rgb(31 41 55 / 0.7); }
+html.dark .bg-white\/75 { background-color: rgb(31 41 55 / 0.75); }
+html.dark .bg-white\/80 { background-color: rgb(31 41 55 / 0.8); }
+html.dark .bg-white\/90 { background-color: rgb(31 41 55 / 0.9); }
+html.dark .bg-white\/95 { background-color: rgb(31 41 55 / 0.95); }
+html.dark .hover\:bg-violet-200:hover { background-color: rgb(76 29 149 / 0.5); }
+
 /* ══════════════════════════════════════════════════════════════════════════
    LEGIBILIDAD EN LOS DOS TEMAS (Frank, 2-sep-2026: «que cada botón, input y
    texto se vea súper fácil en dark y en light»). Auditoría automática de

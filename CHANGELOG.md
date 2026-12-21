@@ -3,6 +3,13 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.58.1 — 2026-12-21 (Frank: en modo oscuro, fondo blanco con letra blanca)
+
+- **Modo oscuro**: la barra fija de abajo de «Cargar con fotos» y de «Recibir mercadería con fotos» («Descartar», «Siguiente: ¿cuántos tienes?»…) y el botón de quitar una foto salían BLANCOS con la letra clara. Causa: `bg-white/95` y `bg-white/90` son otra clase que `bg-white` y no tenían su línea `html.dark` en `index.css`. Se mapean de una vez todas las opacidades altas del blanco (/50 a /95) y `hover:bg-violet-200`.
+- **Para que no vuelva a pasar**: test nuevo `src/utils/darkMode.test.mjs` (entra en `npm test`): falla si en la app se usa un fondo claro de Tailwind (blanco, tonos 50/100/200, con o sin opacidad, también en hover) que no tenga su color en modo oscuro.
+- **Cargar con fotos**: «Mira cómo funciona» (el vídeo de 40 s) también en la cabecera cuando no se está en la presentación; antes, al volver con una lista a medio revisar, el botón no aparecía.
+- Probado en Chromium en modo oscuro contra una API simulada (escritorio y 390 px), con auditoría de contraste: 0 textos por debajo de 3:1.
+
 ## 1.58.0 — 2026-12-21 (Fabrizio: las fotos son para cuando el negocio es nuevo; después, 10 fotos al mes)
 
 - **Productos › Cargar con fotos** (API 1.44.0): el primer mes el aviso dice «Aprovecha ahora que tu negocio es nuevo»: hasta 10 cargas al día para montar todo el inventario y, después, 10 fotos al mes. Pasado el primer mes: «Para los productos nuevos que te lleguen», «Te quedan N fotos este mes», y no deja elegir más fotos de las que quedan. Si se acaban: «Ya usaste tus fotos de este mes» (vuelven a los 30 días de usarlas). Fuera «Hazlo bien, es una sola vez» y el enlace a subir de plan (el límite es el mismo en todos los planes). Textos en es/en/it.
