@@ -3,6 +3,14 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.60.0 — 2026-12-23 (William: en la recepción elegí un producto que no era)
+
+- **Nueva recepción › «Cambiar»** en cada producto ya puesto: abre un buscador en la misma línea («¿No era este?») y el producto correcto entra en lugar del equivocado, en su sitio. Se quedan la cantidad y el vencimiento tecleados; el costo pasa a ser el del producto correcto y el cursor cae en la cantidad para corregirla. Vale buscar por nombre o código, pasar el lector de barras, o «Es un producto nuevo: crearlo» (el creado entra en esa línea). Si el producto correcto ya estaba en la recepción, no se duplica: avisa y lo enseña.
+- **«Quitar»** ahora se lee: el icono gris de la papelera pasa a botón con su palabra, al lado de «Cambiar».
+- También en «Anotar lo que llegó» (la entrada simple del vendedor). Solo web; no toca la API.
+- En el móvil el nombre del producto de la línea ya no se corta: baja a dos renglones.
+- En español, inglés e italiano. Probado en Chromium contra la API local, escritorio 1440 y móvil 390 px: 15 comprobaciones cada uno, sin errores de JavaScript ni desborde horizontal.
+
 ## 1.59.0 — 2026-12-23 (notas 300 y 301: «Para mi contador», fotos de facturas → Excel)
 
 - **Sección nueva «Para mi contador»** (menú del dueño, `/comprobantes`). Tres pasos siempre a la vista: **1 Toma las fotos · 2 Revisa · 3 Descarga**, y un botón principal por pantalla.

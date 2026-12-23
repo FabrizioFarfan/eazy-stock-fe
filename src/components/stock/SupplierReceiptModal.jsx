@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { X, Loader2, Trash2, Truck, AlertTriangle, PackagePlus, ChevronDown, ChevronUp, TrendingDown } from 'lucide-react'
+import { X, Loader2, Trash2, Truck, AlertTriangle, PackagePlus, ChevronDown, ChevronUp, TrendingDown, Replace } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../../context/AuthContext'
 import { useSupplierSearch, useCreateSupplier } from '../../hooks/useSuppliers'
@@ -14,6 +14,7 @@ import SupplierChangeModal from './SupplierChangeModal'
 import ReceiptParameters from './ReceiptParameters'
 import LotFields from './LotFields'
 import ExpiryField from './ExpiryField'
+import ReceiptSwapPicker from './ReceiptSwapPicker'
 import { expiryFields } from '../../utils/expiryInput'
 import { attributesDelta } from '../../utils/parameters'
 import { purchasePriceChanges, decisionFields } from '../../utils/purchasePriceChanges'
@@ -197,7 +198,7 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
 
   const startFresh = () => {
     setSupplier(null); setItems([]); setPaymentMode('CASH'); setTotalAmount(null)
-    setTotalTouched(false); setReferenceDocument(''); setNotes(''); setRestoredBanner(false)
+    setTotalTouched(false); setReferenceDocument(''); setNotes(''); setRestoredBanner(false); setSwapId(null)
     try { localStorage.removeItem(draftKey) } catch {}
   }
 
@@ -274,7 +275,37 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
     prev.map((i) => i.product.id === id ? { ...i, salePrice: value } : i))
   const effSale = (i) => i.salePrice != null ? Number(i.salePrice) : Number(i.product.salePrice ?? 0)
   const marginOf = (i) => effSale(i) - Number(i.unitCost ?? 0)
-  const removeItem = (id) => setItems((prev) => prev.filter((i) => i.product.id !== id))
+  const removeItem = (id) => {
+    setItems((prev) => prev.filter((i) => i.product.id !== id))
+    setSwapId((cur) => (cur === id ? null : cur))
+  }
+  // «No era este producto» (William, 23-dic-2026): la línea cambia de producto EN SU SITIO. Se quedan la cantidad
+  // y el vencimiento tecleados (son de la mercadería que llegó); el costo, la venta, el lote y los parámetros eran
+  // del producto equivocado y vuelven a los del correcto.
+  const [swapId, setSwapId] = useState(null)
+  const replaceProduct = (oldId, p) => {
+    setSwapId(null)
+    if (p.id === oldId) return
+    if (itemsRef.current.some((i) => i.product.id === p.id)) {
+      toast.info(t('{name} ya está en esta recepción: corrige ahí su cantidad y quita la línea que sobra.', { name: p.name }))
+      spotlightLine(p.id, { focusQty: true })
+      return
+    }
+    setItems((prev) => prev.map((i) => {
+      if (i.product.id !== oldId) return i
+      const q = Number(i.quantity)
+      const quantity = Number.isFinite(q) && q > 0 && (isDivisibleUnit(p.unit) || Number.isInteger(q)) ? i.quantity : 1
+      return {
+        product: p,
+        quantity,
+        unitCost: Number(p.purchasePrice ?? 0),
+        ...(i.expiry ? { expiry: i.expiry, expiryInvalid: i.expiryInvalid } : {}),
+      }
+    }))
+    delete supplierDecisionsRef.current[oldId]
+    spotlightLine(p.id, { focusQty: true })
+    toast.success(t('Cambiado por {name}. Revisa la cantidad y el costo.', { name: p.name }))
+  }
   // Parámetros de lo que llegó (William, 7-nov-2026): se guardan con la recepción.
   const lineAttributes = (i) => i.attributes ?? i.product.attributes ?? {}
   const changeAttributes = (id, attributes) => setItems((prev) =>
@@ -668,14 +699,37 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
                           }`}>
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-gray-900">{it.product.name}</p>
+                              <p className="break-words text-sm sm:truncate font-semibold text-gray-900">{it.product.name}</p>
                               <p className="font-mono text-[10px] text-gray-400">{it.product.sku}</p>
                             </div>
-                            <button type="button" onClick={() => removeItem(it.product.id)}
-                              className="flex-shrink-0 rounded-lg p-1.5 text-gray-300 hover:bg-white hover:text-red-500">
-                              <Trash2 size={14} />
-                            </button>
+                            <div className="flex flex-shrink-0 items-center gap-1">
+                              <button type="button" tabIndex={-1} data-testid="receipt-line-swap"
+                                onClick={() => setSwapId((cur) => (cur === it.product.id ? null : it.product.id))}
+                                aria-expanded={swapId === it.product.id}
+                                title={t('Elegiste otro por error: cámbialo por el producto correcto')}
+                                className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold hover:bg-white ${swapId === it.product.id ? 'bg-white text-blue-700' : 'text-blue-600'}`}>
+                                <Replace size={13} />
+                                {t('Cambiar')}
+                              </button>
+                              <button type="button" tabIndex={-1} onClick={() => removeItem(it.product.id)} data-testid="receipt-line-remove"
+                                title={t('Quitar de la recepción')}
+                                className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-gray-500 hover:bg-white hover:text-red-600">
+                                <Trash2 size={13} />
+                                {t('Quitar')}
+                              </button>
+                            </div>
                           </div>
+                          {swapId === it.product.id && (
+                            <ReceiptSwapPicker
+                              current={it.product}
+                              showCost={!simple}
+                              isForeign={isForeign}
+                              canCreate={canCreateProduct}
+                              onPick={(p) => replaceProduct(it.product.id, p)}
+                              onCreate={(name) => openNewProduct(name)}
+                              onCancel={() => setSwapId(null)}
+                            />
+                          )}
 
                           {simple ? (
                             <div className="mt-2">
@@ -984,6 +1038,8 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
             supplier,
             initialName: newProductName,
             onCreated: (p) => {
+              // Creado desde «Cambiar»: entra en lugar del producto equivocado.
+              if (swapId && itemsRef.current.some((i) => i.product.id === swapId)) { replaceProduct(swapId, p); return }
               addProduct(p, { focusQty: true })
               toast.success(t('{name} creado y agregado — escribí su costo en la línea', { name: p.name }))
             },
