@@ -47,6 +47,7 @@ import QuotePage      from '../pages/QuotePage'
 import QuotesHistoryPage from '../pages/QuotesHistoryPage'
 import NotificationsPage from '../pages/NotificationsPage'
 import StockPage      from '../pages/stock/StockPage'
+import LabelQueuePage from '../pages/LabelQueuePage'
 import ReportsPage    from '../pages/ReportsPage'
 import BalancePage    from '../pages/BalancePage'
 import SellerPerformancePage from '../pages/SellerPerformancePage'
@@ -172,6 +173,10 @@ export default function AppRouter() {
       } />
       <Route path="/stock" element={
         <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><StockPage /></ProtectedRoute>
+      } />
+      {/* Por etiquetar (William, 23-dic-2026): la API exige el permiso canLabelReceipts */}
+      <Route path="/etiquetar" element={
+        <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><LabelQueuePage /></ProtectedRoute>
       } />
       <Route path="/reports" element={
         <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE']}><ReportsPage /></ProtectedRoute>

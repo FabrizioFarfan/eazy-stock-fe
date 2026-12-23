@@ -182,6 +182,9 @@ export default function ReceiptsTab({ initialPending = false, initialReceiptId =
 {r.withInvoice && (
                           <span className="inline-flex rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-700">{t('Con factura')}</span>
                         )}
+                        {r.labeledAt && (
+                          <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700" title={t('Etiquetada por {who} el {date}', { who: r.labeledByName || '—', date: formatDate(r.labeledAt) })}>{t('Etiquetada')}</span>
+                        )}
                         <span className="text-[11px] text-gray-500">{t('{n} productos', { n: r.movements?.length ?? 0 })}</span>
                         {isRepeated(r) && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase text-red-700">
@@ -283,6 +286,10 @@ export default function ReceiptsTab({ initialPending = false, initialReceiptId =
                       ) : <span className="text-xs text-gray-400">{t('Registrada')}</span>}
                       {r.withInvoice && (
                         <span className="ml-1 inline-flex rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-700">{t('Con factura')}</span>
+                      )}
+                      {r.labeledAt && (
+                        <span className="ml-1 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700" data-testid="receipt-labeled-chip"
+                          title={t('Etiquetada por {who} el {date}', { who: r.labeledByName || '—', date: formatDate(r.labeledAt) })}>{t('Etiquetada')}</span>
                       )}
                     </td>
                     {!hidesCost && <td className="px-4 py-3.5 text-right font-bold text-gray-900">

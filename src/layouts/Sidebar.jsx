@@ -4,7 +4,7 @@ import { FileSpreadsheet,
   LayoutDashboard, Package, ShoppingCart, Plus,
   ArrowUpDown, BarChart2, Users, Building2,
   LogOut, Truck, Tag, FolderOpen, X, Settings, Bell, ChevronDown,
-  Wallet, HandCoins, FileText, Trophy, Scale, Crown, Award, MapPin, ShoppingBag, Store, SlidersHorizontal,
+  Wallet, HandCoins, FileText, Trophy, Scale, Crown, Award, MapPin, ShoppingBag, Store, SlidersHorizontal, Tags,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import LogoutConfirm from '../components/common/LogoutConfirm'
@@ -68,6 +68,8 @@ const EMPLOYEE_NAV = [
   { icon: LayoutDashboard, label: 'Dashboard',         path: '/dashboard',           permission: null },
   { icon: Package,         label: 'Productos',         path: '/products',            permission: null },
   { icon: ArrowUpDown,     label: 'Stock',             path: '/stock',               permission: null },
+  // 23-dic-2026 (William): el trabajador que pega las etiquetas ve lo que llegó, sin costos. Solo con el permiso.
+  { icon: Tags,            label: 'Por etiquetar',     path: '/etiquetar',           permission: 'canLabelReceipts' },
   { icon: ShoppingCart,    label: 'Ventas', group: 'sales', children: [
     { icon: ShoppingCart,  label: 'Historial de ventas', path: '/sales',             permission: null },
     { icon: Plus,          label: 'Nueva Venta',       path: '/sales/new',           permission: 'canRegisterSale' },

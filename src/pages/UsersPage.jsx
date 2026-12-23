@@ -61,6 +61,7 @@ function SkeletonRow() {
 const PERMISSION_META = [
   { key: 'canManageProducts',      label: 'Gestionar productos' },
   { key: 'canReceiveMerchandise',  label: 'Recibir mercadería' },
+  { key: 'canLabelReceipts',       label: 'Etiquetar recepciones (ve lo que llegó y su precio de venta, sin costos)' },
   { key: 'canRegisterSale',        label: 'Registrar ventas' },
   { key: 'canCancelSale',          label: 'Cancelar ventas' },
   { key: 'canCorrectSale',         label: 'Corregir sus ventas del día (descuento, cantidades, precios)' },

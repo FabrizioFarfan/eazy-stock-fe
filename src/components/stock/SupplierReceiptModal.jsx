@@ -15,6 +15,7 @@ import ReceiptParameters from './ReceiptParameters'
 import LotFields from './LotFields'
 import ExpiryField from './ExpiryField'
 import ReceiptSwapPicker from './ReceiptSwapPicker'
+import { openReceiptLabels } from '../../hooks/useReceiptLabels'
 import { expiryFields } from '../../utils/expiryInput'
 import { attributesDelta } from '../../utils/parameters'
 import { purchasePriceChanges, decisionFields } from '../../utils/purchasePriceChanges'
@@ -397,7 +398,7 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
 
     if (simple) {
       try {
-        await createSimple.mutateAsync({
+        const created = await createSimple.mutateAsync({
           supplierId: supplier.id,
           items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity, ...expiryFields(i.product, i.expiry, i.expiryChoice) })),
           referenceDocument: referenceDocument.trim() || null,
@@ -405,7 +406,7 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
           withInvoice,
         })
         try { localStorage.removeItem(draftKey) } catch {}
-        toast.success(t('Mercadería anotada — el stock ya subió. El dueño pondrá el costo.'))
+        toast.success(t('Mercadería anotada — el stock ya subió. El dueño pondrá el costo.'), labelsAction(created))
         onClose()
       } catch (err) {
         setError(getErrorMessage(err))
@@ -420,6 +421,11 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
     if (moved.length > 0) { setSupplierReview(moved); return }
     await reviewPrices({})
   }
+
+  // Al terminar de registrarla: «Para etiquetar» a un toque (William, 23-dic-2026). Solo a quien puede etiquetar.
+  const labelsAction = (created) => (created?.id && can('canLabelReceipts')
+    ? { duration: 12000, action: { label: t('Para etiquetar'), onClick: () => openReceiptLabels(created.id) } }
+    : undefined)
 
   const reviewPrices = async (supplierDecisions) => {
     setSupplierReview(null)
@@ -440,7 +446,7 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
   const saveReceipt = async (decisions = {}) => {
     setPriceReview(null)
     try {
-      await createReceipt.mutateAsync({
+      const created = await createReceipt.mutateAsync({
         supplierId: supplier.id,
         data: {
           items: items.map((i) => ({
@@ -468,6 +474,7 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
         paymentMode === 'CREDIT'
           ? t('Recepción registrada — {amount} sumados a la deuda con {supplier}', { amount: formatPrice(finalTotal), supplier: supplier.name })
           : t('Recepción registrada — {amount} pagados al contado a {supplier}', { amount: formatPrice(finalTotal), supplier: supplier.name }),
+        labelsAction(created),
       )
       onClose()
     } catch (err) {

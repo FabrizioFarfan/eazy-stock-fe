@@ -7,6 +7,7 @@ import { ShoppingCart, Package } from 'lucide-react'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import PageWatermark from '../components/common/PageWatermark'
+import ReceiptLabelsHost from '../components/stock/ReceiptLabelsHost'
 import TutorialModal from '../components/tutorial/TutorialModal'
 import SubscriptionBanner from '../components/subscription/SubscriptionBanner'
 import { useAuth } from '../context/AuthContext'
@@ -110,6 +111,7 @@ export default function AppLayout({ children }) {
         </main>
       </div>
       <PageWatermark />
+      <ReceiptLabelsHost />
       {showTutorial && <TutorialModal onClose={closeTutorial} />}
     </div>
   )

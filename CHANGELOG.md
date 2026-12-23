@@ -3,6 +3,16 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.61.0 — 2026-12-23 (nota 306, parte A: «Para etiquetar», la hoja de la recepción sin costos)
+
+- **«Para etiquetar»** en cada recepción (al terminar de registrarla, en el aviso de «Recepción registrada», y en su detalle). Saca toda la recepción, una fila por producto: nombre · código · cuántas llegaron («2 unidades») · precio de venta. **Nada de costos, márgenes, proveedor ni total de la factura** (la API 1.46.0 ni los manda).
+- **Lista para el trabajador**: PDF de una hoja con esa tabla y una casilla por producto para ir marcando; encabezado «Recepción #…» y fecha, sin proveedor ni importes. «Enviar por WhatsApp»: en el teléfono viaja el PDF por la hoja de compartir; en la PC se descarga y se abre WhatsApp con la lista ya escrita.
+- **Imprimir las etiquetas de esta recepción**: nombre, código y precio de venta, tantas como unidades llegaron de cada producto, todas de un tirón, con la cantidad editable por producto y tres tamaños (5, 3 o 2 por fila en A4). Hasta ahora Eazy Stock no imprimía etiquetas: es nuevo.
+- **Formas de venta**: si el producto se vende por unidad, ciento o caja, la hoja muestra el precio de la unidad en que llegó y deja elegir cuál imprimir («S/ 12.00 por ciento»; de 300 clavos salen 3 etiquetas de ciento).
+- **Permiso nuevo en Empleados: «Etiquetar recepciones»** (apagado de serie). Con él, el vendedor tiene en el menú **«Por etiquetar»** (`/etiquetar`): las recepciones de los últimos 45 días, sin proveedor ni importes; abre una, imprime y toca «Marcar como etiquetada». Sin el permiso no ve nada de esto.
+- El dueño ve en cada recepción si ya está etiquetada y por quién (chip «Etiquetada» en la lista y línea en el detalle).
+- En español, inglés e italiano. `src/utils/receiptLabels.test.mjs` (6).
+
 ## 1.60.0 — 2026-12-23 (William: en la recepción elegí un producto que no era)
 
 - **Nueva recepción › «Cambiar»** en cada producto ya puesto: abre un buscador en la misma línea («¿No era este?») y el producto correcto entra en lugar del equivocado, en su sitio. Se quedan la cantidad y el vencimiento tecleados; el costo pasa a ser el del producto correcto y el cursor cae en la cantidad para corregirla. Vale buscar por nombre o código, pasar el lector de barras, o «Es un producto nuevo: crearlo» (el creado entra en esa línea). Si el producto correcto ya estaba en la recepción, no se duplica: avisa y lo enseña.

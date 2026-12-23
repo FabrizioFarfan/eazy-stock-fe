@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { X, Truck, Loader2, FileText, Pencil, Trash2, AlertTriangle, ArrowRight, Check, Undo2, SlidersHorizontal, CalendarClock, FileCheck } from 'lucide-react'
+import { X, Truck, Loader2, FileText, Pencil, Trash2, AlertTriangle, ArrowRight, Check, Undo2, SlidersHorizontal, CalendarClock, FileCheck, Tags, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../../context/AuthContext'
 import {
@@ -12,6 +12,7 @@ import ReceiptCostPanel from './ReceiptCostPanel'
 import ReceiptParametersPanel from './ReceiptParametersPanel'
 import ReceiptLotPanel from './ReceiptLotPanel'
 import ReceiptExpiryPanel from './ReceiptExpiryPanel'
+import { openReceiptLabels } from '../../hooks/useReceiptLabels'
 import { formatNumericDate } from '../../utils/formatDate'
 import { formatAmount, formatPrice } from '../../utils/formatMoney'
 import { formatQty } from '../../utils/quantity'
@@ -349,6 +350,21 @@ export default function ReceiptDetailModal({ receiptId, onClose }) {
                   ))}
                 </tbody>
               </table>
+
+              {/* Para etiquetar (William, 23-dic-2026): la hoja sin costos para quien pega las etiquetas. */}
+              {can('canLabelReceipts') && (
+                <div className="mt-4" data-testid="receipt-labels-block">
+                  <button type="button" onClick={() => openReceiptLabels(receiptId)} data-testid="receipt-labels-open"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                    <Tags size={15} /> {t('Para etiquetar')}
+                  </button>
+                  <p className={`mt-1.5 flex items-center justify-center gap-1.5 text-xs ${receipt.labeledAt ? 'font-medium text-emerald-700' : 'text-gray-400'}`} data-testid="receipt-labels-status">
+                    {receipt.labeledAt
+                      ? <><CheckCircle2 size={13} /> {t('Etiquetada por {who} el {date}', { who: receipt.labeledByName || '—', date: formatNumericDate(receipt.labeledAt) })}</>
+                      : t('Lista para el trabajador o las etiquetas de todo lo que llegó, sin costos.')}
+                  </p>
+                </div>
+              )}
 
               {can('canReceiveMerchandise') && (
                 <button type="button" onClick={() => setEditingExpiry(true)} data-testid="receipt-expiry-open"

@@ -3,6 +3,10 @@ import api from '../api'
 export const receiptsApi = {
   getAll:  (params) => api.get('/receipts', { params }),
   getById: (id)     => api.get(`/receipts/${id}`),
+  // «Para etiquetar» (23-dic-2026): la recepción sin costos, la lista de recientes y marcarla etiquetada.
+  labels:       (id)          => api.get(`/receipts/${id}/labels`),
+  labelsRecent: ()            => api.get('/receipts/labels/recent'),
+  setLabeled:   (id, labeled) => api.put(`/receipts/${id}/labeled`, { labeled }),
   // Factura / guía unívoca por proveedor (pedido de William)
   checkReference:  (params)              => api.get('/receipts/check-reference', { params }),
   updateReference: (id, referenceDocument) => api.patch(`/receipts/${id}/reference`, { referenceDocument }),
