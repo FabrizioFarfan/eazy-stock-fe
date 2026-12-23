@@ -11,6 +11,8 @@ export const vouchersApi = {
   settings: () => api.get('/vouchers/settings'),
   saveSettings: (body) => api.put('/vouchers/settings', body),
   confirm: (loadId, body) => api.post(`/vouchers/from-load/${loadId}`, body),
+  // Nota 306 B: «Guardar también en Para mi contador» al registrar una recepción leída de la factura.
+  fromReceipt: (item) => api.post('/vouchers/from-receipt', item),
   months: () => api.get('/vouchers/months'),
   month: (period) => api.get('/vouchers', { params: { period } }),
   update: (id, body) => api.put(`/vouchers/${id}`, body),

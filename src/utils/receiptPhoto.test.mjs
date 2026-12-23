@@ -79,3 +79,64 @@ test('borrador de la recepción: líneas, total del documento y el mismo product
   const merged = buildReceiptDraft({ supplier, rows: twice, productOf: (r) => r.product })
   assert.deepEqual(merged.items.map((i) => [i.quantity, i.unitCost]), [[20, 29.5]])
 })
+
+// ── Nota 306 B (23-dic-2026): recepción con foto de la factura ──
+import { rowState, stateCounts, invoiceBalance, splitDocument, voucherFromReceipt, aliasItems } from './receiptPhoto.js'
+
+test('estados a la vista: seguro, revisa, no lo tengo', () => {
+  const rows = toReceiptRows(lines)
+  assert.deepEqual(rows.map(rowState), ['sure', 'review', 'missing'])
+  assert.equal(rows[0].matchedBy, 'NAME')
+  assert.equal(toReceiptRows([{ ...lines[0], matchedBy: 'ALIAS' }])[0].matchedBy, 'ALIAS')
+  rows[1] = { ...rows[1], mode: 'match', product: clavo2 }
+  rows[2] = { ...rows[2], mode: 'skip' }
+  assert.deepEqual(stateCounts(rows), { sure: 2, review: 0, missing: 0, skip: 1 })
+})
+
+test('cuadre: con el total, con la base sin impuestos, falta o sobra', () => {
+  assert.equal(invoiceBalance({ sum: 100, total: null }), null)
+  assert.equal(invoiceBalance({ sum: 0, total: 118 }), null)
+  assert.equal(invoiceBalance({ sum: 118.02, total: 118 }).state, 'ok')
+  // las líneas van sin IGV y la factura trae la base aparte
+  assert.deepEqual(invoiceBalance({ sum: 100, total: 118, subtotal: 100 }), { state: 'noTax', against: 'subtotal', diff: 0, tax: 18 })
+  // sin base escrita pero con el impuesto: se deduce
+  assert.equal(invoiceBalance({ sum: 100, total: 118, tax: 18 }).state, 'noTax')
+  // se leyó un renglón de menos
+  assert.deepEqual(invoiceBalance({ sum: 105.6, total: 118 }), { state: 'short', against: 'total', diff: 12.4 })
+  assert.deepEqual(invoiceBalance({ sum: 87.6, total: 118, subtotal: 100 }), { state: 'short', against: 'subtotal', diff: 12.4 })
+  // un renglón repetido
+  assert.deepEqual(invoiceBalance({ sum: 130, total: 118 }), { state: 'over', against: 'total', diff: 12 })
+})
+
+test('serie y número, y el comprobante para el contador', () => {
+  assert.deepEqual(splitDocument('F001-000482'), { series: 'F001', number: '000482' })
+  assert.deepEqual(splitDocument('Factura N° E001-219'), { series: 'E001', number: '219' })
+  assert.deepEqual(splitDocument('4471'), { series: null, number: '4471' })
+  assert.deepEqual(splitDocument('  '), { series: null, number: null })
+  const invoice = { supplierName: 'ADELTA S.A.C.', supplierTaxId: '20512345678', issueDate: '2026-12-20', total: 118, subtotal: 100, tax: 18 }
+  const v = voucherFromReceipt({ invoice, supplier: { id: 's1', name: 'Adelta' }, referenceDocument: 'F001-000482', total: 118, paymentMode: 'CREDIT' })
+  assert.deepEqual(v, { docType: 'FACTURA', series: 'F001', number: '000482', issueDate: '2026-12-20', taxId: '20512345678',
+    partyName: 'ADELTA S.A.C.', taxable: 100, tax: 18, total: 118, paymentMethod: 'Crédito', supplierId: 's1' })
+  // el dueño cambió el total: la base y el impuesto leídos ya no valen
+  const changed = voucherFromReceipt({ invoice, supplier: { id: 's1', name: 'Adelta' }, referenceDocument: 'B002-15', total: 120, paymentMode: 'CASH' })
+  assert.deepEqual([changed.docType, changed.taxable, changed.tax, changed.total, changed.paymentMethod], ['BOLETA', null, null, 120, 'Contado'])
+})
+
+test('el borrador lleva cómo venía escrito cada producto, y de ahí salen las equivalencias', () => {
+  const rows = toReceiptRows(lines)
+  rows[1] = { ...rows[1], mode: 'match', product: cemento, qty: '2', cost: '28.5' }
+  rows[2] = { ...rows[2], mode: 'skip' }
+  const draft = buildReceiptDraft({ supplier: { id: 's1' }, rows, productOf: (r) => r.product, referenceDocument: 'F001-1', documentTotal: 342, invoice: { total: 342 } })
+  assert.deepEqual(draft.invoice, { total: 342 })
+  assert.equal(draft.withInvoice, undefined)
+  const factura = buildReceiptDraft({ supplier: { id: 's1' }, rows, productOf: (r) => r.product, invoice: { supplierTaxId: '20601234567', referenceDocument: 'F001-00048231' } })
+  assert.equal(factura.withInvoice, true)
+  assert.equal(buildReceiptDraft({ supplier: { id: 's1' }, rows, productOf: (r) => r.product, invoice: { supplierTaxId: '20601234567', referenceDocument: 'B001-12' } }).withInvoice, undefined)
+  assert.equal(draft.items.length, 1)
+  assert.deepEqual(draft.items[0].reads, [{ name: 'CEM SOL 42.5KG', code: '' }, { name: 'CLAVO', code: '' }])
+  assert.deepEqual(aliasItems(draft.items), [
+    { name: 'CEM SOL 42.5KG', code: null, productId: 'p1' }, { name: 'CLAVO', code: null, productId: 'p1' }])
+  // el dueño cambió el producto en la recepción: la equivalencia apunta al que dejó
+  assert.equal(aliasItems([{ product: clavo2, reads: draft.items[0].reads }])[0].productId, 'p2')
+  assert.deepEqual(aliasItems([{ product: cemento }]), [])
+})

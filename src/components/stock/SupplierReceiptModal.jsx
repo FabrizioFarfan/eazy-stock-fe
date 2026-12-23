@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { X, Loader2, Trash2, Truck, AlertTriangle, PackagePlus, ChevronDown, ChevronUp, TrendingDown, Replace } from 'lucide-react'
+import { X, Loader2, Trash2, Truck, AlertTriangle, PackagePlus, ChevronDown, ChevronUp, TrendingDown, Replace, Camera, CheckCircle2 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useAuth } from '../../context/AuthContext'
 import { useSupplierSearch, useCreateSupplier } from '../../hooks/useSuppliers'
@@ -24,6 +26,9 @@ import { cheaperThanCost } from '../../utils/supplierCompare'
 import { useSupplierPrices } from '../../hooks/useSupplierPrices'
 import { formatNumericDate } from '../../utils/formatDate'
 import { productsApi } from '../../services/endpoints/products'
+import { photoLoadsApi } from '../../services/endpoints/photoLoads'
+import { vouchersApi } from '../../services/endpoints/vouchers'
+import { aliasItems, invoiceBalance, voucherFromReceipt } from '../../utils/receiptPhoto'
 import ScannerInput from '../ScannerInput'
 import ProductFormModal from '../products/ProductFormModal'
 import PriceInput from '../inputs/PriceInput'
@@ -59,6 +64,25 @@ import { taxIdLabel } from '../../utils/taxIdText'
  */
 function readInvoicePref(key) {
   try { return localStorage.getItem(key) === '1' } catch { return false }
+}
+
+/** El cuadre de la factura leída con foto contra la suma de los renglones (nota 306 B). */
+export function InvoiceBalance({ balance, invoice }) {
+  const t = useT()
+  if (!balance) return null
+  const ok = balance.state === 'ok' || balance.state === 'noTax'
+  return (
+    <div data-testid="invoice-balance" data-state={balance.state}
+      className={`mt-2 flex items-start gap-2 rounded-xl px-3 py-2.5 text-xs leading-relaxed ring-1 ${ok ? 'bg-emerald-50 text-emerald-800 ring-emerald-100' : 'bg-amber-50 text-amber-900 ring-amber-200'}`}>
+      {ok ? <CheckCircle2 size={15} className="mt-0.5 flex-shrink-0 text-emerald-600" /> : <AlertTriangle size={15} className="mt-0.5 flex-shrink-0 text-amber-600" />}
+      <span>
+        {balance.state === 'ok' && t('Cuadra con la factura: los renglones suman su total de {total}.', { total: formatPrice(invoice.total) })}
+        {balance.state === 'noTax' && t('Cuadra con la factura sin el impuesto: los costos de los renglones van sin los {tax} de impuesto. El total a pagar es {total}.', { tax: formatPrice(balance.tax), total: formatPrice(invoice.total) })}
+        {balance.state === 'short' && <><span className="font-bold">{t('A la factura le faltan {diff}', { diff: formatPrice(balance.diff) })}</span>{': '}{t('revisa si se leyó un renglón de menos o una cantidad más baja.')}</>}
+        {balance.state === 'over' && <><span className="font-bold">{t('Los renglones se pasan de la factura por {diff}', { diff: formatPrice(balance.diff) })}</span>{': '}{t('revisa si hay un renglón repetido o una cantidad de más.')}</>}
+      </span>
+    </div>
+  )
 }
 
 export default function SupplierReceiptModal({ onClose, initialSupplier = null, initialProduct = null, simple = false, fromPhotos = false }) {
@@ -171,6 +195,20 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
   const [totalTouched, setTotalTouched]             = useState(draft?.totalTouched ?? false)
   const [referenceDocument, setReferenceDocument]   = useState(draft?.referenceDocument ?? '')
   const [notes, setNotes]                           = useState(draft?.notes ?? '')
+  // Nota 306 B: lo que decía la factura leída con foto (total, base, RUC, fecha) viaja con el borrador: sirve para
+  // el cuadre, para guardar las equivalencias del proveedor y para «Para mi contador».
+  const [invoice, setInvoice] = useState(draft?.invoice ?? null)
+  const isOwner = user?.role === 'OWNER'
+  const [alsoVoucher, setAlsoVoucher] = useState(draft?.alsoVoucher ?? !!(draft?.invoice?.referenceDocument && draft?.invoice?.supplierTaxId))
+  const navigate = useNavigate()
+  const { data: photoStatus } = useQuery({
+    queryKey: ['photo-load-status', 'RECEIPT'],
+    queryFn: () => photoLoadsApi.status('RECEIPT').then((r) => r.data.data),
+    enabled: isOwner && !simple && !fromPhotos,
+    staleTime: 60_000,
+    retry: false,
+  })
+  const canReadInvoice = isOwner && !simple && !fromPhotos && photoStatus?.enabled === true
   // Con factura (William, 9-dic-2026): lo recibido suma al stock con factura. Se recuerda la última elección del
   // negocio: quien casi siempre compra con factura no la marca cada vez.
   const invoicePrefKey = `eazystock_receipt_with_invoice_${user?.businessId ?? 'global'}`
@@ -192,13 +230,14 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
       } else {
         localStorage.setItem(draftKey, JSON.stringify({
           supplier, items, paymentMode, totalAmount, totalTouched, referenceDocument, notes, withInvoice,
+          ...(invoice ? { invoice, alsoVoucher } : {}),
         }))
       }
     } catch { /* localStorage lleno o bloqueado: el borrador es best-effort */ }
-  }, [supplier, items, paymentMode, totalAmount, totalTouched, referenceDocument, notes, withInvoice, draftKey])
+  }, [supplier, items, paymentMode, totalAmount, totalTouched, referenceDocument, notes, withInvoice, draftKey, invoice, alsoVoucher])
 
   const startFresh = () => {
-    setSupplier(null); setItems([]); setPaymentMode('CASH'); setTotalAmount(null)
+    setSupplier(null); setItems([]); setPaymentMode('CASH'); setTotalAmount(null); setInvoice(null)
     setTotalTouched(false); setReferenceDocument(''); setNotes(''); setRestoredBanner(false); setSwapId(null)
     try { localStorage.removeItem(draftKey) } catch {}
   }
@@ -300,6 +339,8 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
         product: p,
         quantity,
         unitCost: Number(p.purchasePrice ?? 0),
+        // Lo que decía la factura en ese renglón se queda: al registrar, la equivalencia apunta al producto corregido.
+        ...(i.reads?.length ? { reads: i.reads } : {}),
         ...(i.expiry ? { expiry: i.expiry, expiryInvalid: i.expiryInvalid } : {}),
       }
     }))
@@ -443,6 +484,26 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
     await saveReceipt()
   }
 
+  /**
+   * Nota 306 B: la recepción venía de la foto de una factura y ya quedó registrada. Se guarda cómo llamó el
+   * proveedor a cada producto (la próxima factura suya empareja sola) y, si el dueño lo dejó marcado, el
+   * comprobante en «Para mi contador». Nada de esto frena ni deshace la recepción.
+   */
+  const afterInvoiceReceipt = () => {
+    const learned = aliasItems(items)
+    if (learned.length > 0) {
+      photoLoadsApi.saveAliases({ supplierId: supplier.id, supplierTaxId: invoice.supplierTaxId ?? null, items: learned }).catch(() => {})
+    }
+    if (isOwner && alsoVoucher) {
+      vouchersApi.fromReceipt(voucherFromReceipt({ invoice, supplier, referenceDocument, total: finalTotal, paymentMode }))
+        .then((r) => {
+          const res = r.data.data
+          toast.success(res.saved > 0 ? t('También quedó guardada en «Para mi contador».') : t('Ese comprobante ya estaba en «Para mi contador»: no se duplicó.'))
+        })
+        .catch(() => toast.error(t('La recepción se registró, pero no se pudo guardar en «Para mi contador». Puedes subirla ahí con su foto.')))
+    }
+  }
+
   const saveReceipt = async (decisions = {}) => {
     setPriceReview(null)
     try {
@@ -470,6 +531,7 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
         },
       })
       try { localStorage.removeItem(draftKey) } catch {}
+      if (invoice) afterInvoiceReceipt()
       toast.success(
         paymentMode === 'CREDIT'
           ? t('Recepción registrada — {amount} sumados a la deuda con {supplier}', { amount: formatPrice(finalTotal), supplier: supplier.name })
@@ -533,6 +595,20 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
                   {t('Empezar de cero')}
                 </button>
               </div>
+            )}
+
+            {canReadInvoice && (
+              <button type="button" data-testid="receipt-read-invoice"
+                onClick={() => { onClose(); navigate('/stock/recepcion-fotos') }}
+                className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50/60 px-4 py-3 text-left transition-colors hover:bg-blue-50">
+                <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white"><Camera size={17} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-blue-900">{t('Leer la factura con una foto')}</span>
+                  <span className="block text-xs text-blue-800/80">{photoStatus.pending
+                    ? t('Tienes una lectura por revisar')
+                    : t('Estoky copia los renglones y reconoce tus productos; tú revisas antes de registrar. También lee el PDF de la factura.')}</span>
+                </span>
+              </button>
             )}
 
             {/* ── Paso 1: proveedor ──────────────────────────────────────── */}
@@ -953,6 +1029,7 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
                     : t('Se autocalcula desde las líneas — podés sobrescribirlo si la factura cobró distinto')
                 }
               />
+              {invoice && <InvoiceBalance balance={invoiceBalance({ sum: computedTotal, total: invoice.total, subtotal: invoice.subtotal, tax: invoice.tax })} invoice={invoice} />}
             </section>}
 
             <section className={step2Disabled ? 'opacity-50 pointer-events-none' : ''}>
@@ -977,6 +1054,17 @@ export default function SupplierReceiptModal({ onClose, initialSupplier = null, 
                 </span>
               </label>
             </section>
+
+            {invoice && isOwner && !simple && (
+              <label className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors ${alsoVoucher ? 'border-blue-300 bg-blue-50' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>
+                <input type="checkbox" checked={alsoVoucher} onChange={(e) => setAlsoVoucher(e.target.checked)}
+                  data-testid="receipt-also-voucher" className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-gray-900">{t('Guardar también en «Para mi contador»')}</span>
+                  <span className="block text-xs text-gray-500">{t('La factura queda en la lista de comprobantes del mes con estos mismos datos, sin volver a subirla.')}</span>
+                </span>
+              </label>
+            )}
 
             <section className={step2Disabled ? 'opacity-50 pointer-events-none' : ''}>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">{t('Notas (opcional)')}</label>

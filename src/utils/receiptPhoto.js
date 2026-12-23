@@ -25,11 +25,97 @@ export function toReceiptRows(lines = []) {
       cost: l.unitCost != null ? String(l.unitCost) : '',
       confidence: l.confidence ?? 'MEDIUM',
       photo: l.photo ?? 1,
+      matchedBy: l.match ? (l.matchedBy ?? 'NAME') : null,
     }
   })
 }
 
 const round2 = (n) => Math.round(n * 100) / 100
+
+/**
+ * Nota 306 B: el estado de cada renglón, a la vista. 'sure' = sabemos cuál es (o el dueño ya lo dijo),
+ * 'review' = hay 2–3 parecidos y falta elegir, 'missing' = no está en el catálogo (se crea ahí mismo), 'skip'.
+ */
+export function rowState(row) {
+  if (row.mode === 'skip') return 'skip'
+  if (row.mode === 'match') return 'sure'
+  return row.mode === 'pick' ? 'review' : 'missing'
+}
+
+export function stateCounts(rows) {
+  const out = { sure: 0, review: 0, missing: 0, skip: 0 }
+  for (const r of rows) out[rowState(r)] += 1
+  return out
+}
+
+/**
+ * EL CUADRE (nota 306 B): la suma de los renglones contra lo que dice la factura.
+ *   null                    → la factura no traía total (o no hay renglones): nada que comparar
+ *   { state: 'ok' }         → cuadra con el total
+ *   { state: 'noTax' }      → cuadra con la base sin impuestos: los costos leídos van SIN el impuesto
+ *   { state: 'short', diff } → a la suma le falta `diff` para llegar a la factura (¿un renglón de menos?)
+ *   { state: 'over', diff }  → la suma se pasa en `diff` (¿un renglón repetido o una cantidad mal leída?)
+ * `against` dice con qué se comparó: 'total' o 'subtotal' (lo que quede más cerca).
+ */
+export function invoiceBalance({ sum, total, subtotal, tax }) {
+  const t = Number(total)
+  if (!(t > 0) || !(Number(sum) > 0)) return null
+  let base = Number(subtotal)
+  if (!(base > 0) && Number(tax) > 0 && Number(tax) < t) base = round2(t - Number(tax))
+  const tolerance = Math.max(0.1, t * 0.0005)
+  if (Math.abs(t - sum) <= tolerance) return { state: 'ok', against: 'total', diff: 0 }
+  if (base > 0 && base < t && Math.abs(base - sum) <= tolerance) return { state: 'noTax', against: 'subtotal', diff: 0, tax: round2(t - base) }
+  const useBase = base > 0 && base < t && Math.abs(base - sum) < Math.abs(t - sum)
+  const target = useBase ? base : t
+  const diff = round2(Math.abs(target - sum))
+  return { state: sum < target ? 'short' : 'over', against: useBase ? 'subtotal' : 'total', diff }
+}
+
+/** «F001-000482» → { series: 'F001', number: '000482' }; sin guion, todo es el número. */
+export function splitDocument(reference) {
+  const ref = (reference ?? '').trim().replace(/^(factura|boleta|fact\.?|bol\.?)\s*(n[°ºo.]*)?\s*/i, '')
+  if (!ref) return { series: null, number: null }
+  const cut = ref.lastIndexOf('-')
+  if (cut > 0 && cut < ref.length - 1) return { series: ref.slice(0, cut).trim().slice(0, 20), number: ref.slice(cut + 1).trim().slice(0, 30) }
+  return { series: null, number: ref.slice(0, 30) }
+}
+
+/**
+ * El comprobante para «Para mi contador» con los datos de la recepción que se acaba de registrar. `invoice` = lo que
+ * decía el documento; la referencia y el total son los que dejó el dueño en la recepción.
+ */
+export function voucherFromReceipt({ invoice, supplier, referenceDocument, total, paymentMode }) {
+  const { series, number } = splitDocument(referenceDocument)
+  const first = (series ?? '').charAt(0).toUpperCase()
+  const subtotal = Number(invoice?.subtotal) > 0 ? Number(invoice.subtotal) : null
+  const tax = Number(invoice?.tax) >= 0 && invoice?.tax != null ? Number(invoice.tax) : null
+  const sameTotal = invoice?.total != null && Math.abs(Number(invoice.total) - Number(total)) < 0.01
+  return {
+    docType: first === 'F' || first === 'E' ? 'FACTURA' : first === 'B' ? 'BOLETA' : null,
+    series,
+    number,
+    issueDate: invoice?.issueDate ?? null,
+    taxId: invoice?.supplierTaxId ?? supplier?.ruc ?? null,
+    partyName: invoice?.supplierName ?? supplier?.name ?? null,
+    // La base y el impuesto sólo valen si el total que quedó es el de la factura.
+    taxable: sameTotal ? subtotal : null,
+    tax: sameTotal ? tax : null,
+    total: Number(total) > 0 ? round2(Number(total)) : null,
+    paymentMethod: paymentMode === 'CREDIT' ? 'Crédito' : 'Contado',
+    supplierId: supplier?.id ?? null,
+  }
+}
+
+/** Las equivalencias que se guardan al registrar: cómo llamó el proveedor a cada producto que quedó en la recepción. */
+export function aliasItems(items = []) {
+  const out = []
+  for (const i of items) {
+    for (const r of i.reads ?? []) {
+      if ((r.name ?? '').trim() && i.product?.id) out.push({ name: r.name, code: r.code || null, productId: i.product.id })
+    }
+  }
+  return out
+}
 
 /**
  * Qué va a pasar y qué falta. `problems` = { [key]: 'PICK' | 'NAME' | 'QTY' | 'COST' | 'DUPLICATE' }:
@@ -81,7 +167,7 @@ export function newProductBody(row, supplierId) {
  * Si el documento traía un total distinto de la suma de las líneas (impuestos, flete), se respeta el del documento
  * y la pantalla de la recepción enseña la diferencia.
  */
-export function buildReceiptDraft({ supplier, rows, productOf, referenceDocument, documentTotal }) {
+export function buildReceiptDraft({ supplier, rows, productOf, referenceDocument, documentTotal, invoice = null }) {
   const items = []
   const byId = new Map()
   for (const r of rows) {
@@ -95,8 +181,10 @@ export function buildReceiptDraft({ supplier, rows, productOf, referenceDocument
       const totalQty = seen.quantity + quantity
       seen.unitCost = totalQty > 0 ? (seen.unitCost * seen.quantity + unitCost * quantity) / totalQty : seen.unitCost
       seen.quantity = totalQty
+      if (r.readName) seen.reads.push({ name: r.readName, code: r.code || '' })
     } else {
-      const item = { product, quantity, unitCost }
+      // `reads`: cómo venía escrito en la factura; al registrar se guarda como equivalencia de ese proveedor.
+      const item = { product, quantity, unitCost, reads: r.readName ? [{ name: r.readName, code: r.code || '' }] : [] }
       byId.set(product.id, item)
       items.push(item)
     }
@@ -112,5 +200,8 @@ export function buildReceiptDraft({ supplier, rows, productOf, referenceDocument
     totalTouched: differs,
     referenceDocument: (referenceDocument ?? '').trim(),
     notes: '',
+    ...(invoice ? { invoice } : {}),
+    // Una factura (serie F o E) con su RUC: la compra «vino con factura». El dueño lo puede desmarcar.
+    ...(invoice?.supplierTaxId && /^\s*[FE][A-Z0-9]{2,3}\s*-/i.test(invoice.referenceDocument ?? '') ? { withInvoice: true } : {}),
   }
 }

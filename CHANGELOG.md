@@ -3,6 +3,17 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.62.0 — 2026-12-23 (nota 306, parte B: recepción con foto de la factura)
+
+- **«Leer la factura con una foto»** dentro de «Nueva recepción» (dueño, y sólo si la lectura está disponible). Hasta **5 fotos por factura**, o el **PDF de la factura electrónica** (hasta 850 KB). Mismo cupo y contador que las demás lecturas de recepción.
+- **Cabecera leída**: proveedor, RUC, serie y número, fecha, base, impuesto y total. El proveedor se reconoce por su RUC o por su nombre; si no existe, «Crearlo como proveedor nuevo» lo crea ya con su RUC.
+- **Tres estados a la vista en cada renglón**: «Seguro» (verde; dice si fue por su código, por el nombre o porque así lo llamó antes ese proveedor), «Revisa» (amarillo: 2–3 parecidos para elegir) y «No lo tengo» (se crea ahí mismo con lo leído, o se busca a mano). Contadores arriba.
+- **Aprende**: al registrar la recepción se guarda cómo llamó ese proveedor a cada producto que quedó (también el que se corrigió con «Cambiar»). La siguiente factura del mismo proveedor empareja sola.
+- **El cuadre**: compara la suma de los renglones con el total de la factura, en la revisión y en la recepción: «Cuadra con la factura», «Cuadra sin el impuesto: los costos van sin los S/ X de impuesto» o «A la factura le faltan S/ 12.40: revisa si se leyó un renglón de menos».
+- **«Guardar también en Para mi contador»** al registrar: la factura queda en los comprobantes del mes con esos mismos datos, sin duplicarse si ya estaba.
+- Una factura (serie F o E) con RUC llega con «Esta compra vino con factura» marcada.
+- Probado con lectura real: factura de 30 renglones, la misma torcida, su PDF, una de dos hojas (45 renglones) y dos facturas seguidas del mismo proveedor; es/en/it, 1440 y 390 px.
+
 ## 1.61.0 — 2026-12-23 (nota 306, parte A: «Para etiquetar», la hoja de la recepción sin costos)
 
 - **«Para etiquetar»** en cada recepción (al terminar de registrarla, en el aviso de «Recepción registrada», y en su detalle). Saca toda la recepción, una fila por producto: nombre · código · cuántas llegaron («2 unidades») · precio de venta. **Nada de costos, márgenes, proveedor ni total de la factura** (la API 1.46.0 ni los manda).

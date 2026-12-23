@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Camera, CheckCircle2, ImagePlus, Loader2, PackagePlus, Search, Sparkles, X,
+  AlertTriangle, ArrowLeft, ArrowRight, Camera, CheckCircle2, FileText, ImagePlus, Loader2, PackagePlus, Search, Sparkles, X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { photoLoadsApi } from '../services/endpoints/photoLoads'
@@ -13,19 +13,21 @@ import { PRODUCTS_KEY, useProductSearch } from '../hooks/useProducts'
 import { useDebounce } from '../hooks/useDebounce'
 import EntityPicker from '../components/ui/EntityPicker'
 import Estoky from '../components/ui/Estoky'
-import SupplierReceiptModal from '../components/stock/SupplierReceiptModal'
+import SupplierReceiptModal, { InvoiceBalance } from '../components/stock/SupplierReceiptModal'
 import { getErrorCode, getErrorMessage } from '../utils/handleApiError'
 import { shrinkImage } from '../utils/productImage'
 import { currencySymbol, formatPrice } from '../utils/formatMoney'
 import { MAX_PHOTO_BYTES, PHOTO_UNITS } from '../utils/photoLoad'
-import { buildReceiptDraft, newProductBody, receiptSummary, toReceiptRows } from '../utils/receiptPhoto'
+import { buildReceiptDraft, invoiceBalance, newProductBody, receiptSummary, rowState, stateCounts, toReceiptRows } from '../utils/receiptPhoto'
+import { taxIdLabel } from '../utils/taxIdText'
+import { formatNumericDate } from '../utils/formatDate'
 import { useT } from '../i18n'
 
 /**
  * «Recibir mercadería con fotos» (Frank, 22-nov-2026): llegó mercadería y, en vez de teclear la factura, se le saca
  * una foto (factura, guía, nota de pedido o la hoja del cuaderno escrita a mano).
  *
- *   photos  → hasta 6 fotos del documento, reducidas aquí antes de subir
+ *   photos  → hasta 5 fotos del documento (o el PDF de la factura electrónica), reducidas aquí antes de subir
  *   reading → la IA copia las líneas (el servidor responde enseguida; aquí se pregunta cada 3 s)
  *   review  → por línea: «es este producto», «es nuevo» o «saltar», con su cantidad y su costo
  *   receipt → se abre «Nueva recepción» ya llena: ahí se revisa el pago y se guarda como cualquier compra
@@ -41,7 +43,22 @@ const PROBLEM_TEXT = {
   DUPLICATE: 'Está repetido en esta lista',
 }
 
+const isPdf = (file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name ?? '')
+
+// Nota 306 B: los tres estados de cada renglón, a la vista.
+const STATE_CHIP = {
+  sure: { text: 'Seguro', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', dot: 'bg-emerald-500' },
+  review: { text: 'Revisa', cls: 'bg-amber-50 text-amber-800 ring-amber-200', dot: 'bg-amber-500' },
+  missing: { text: 'No lo tengo', cls: 'bg-rose-50 text-rose-700 ring-rose-200', dot: 'bg-rose-500' },
+}
+const MATCH_HINT = { CODE: 'Por su código', ALIAS: 'Así lo llamó antes este proveedor', NAME: 'Por el nombre' }
+
 async function prepare(file) {
+  // El PDF de la factura va tal cual: no se puede reducir aquí.
+  if (isPdf(file)) {
+    if (file.size > MAX_PHOTO_BYTES) throw new Error('PDF_TOO_BIG')
+    return file
+  }
   for (const [maxPx, quality] of [[1700, 0.85], [1500, 0.75], [1300, 0.65], [1100, 0.55]]) {
     const out = await shrinkImage(file, { maxPx, quality })
     if (out.size <= MAX_PHOTO_BYTES) return out
@@ -115,7 +132,10 @@ export default function ReceiptPhotoPage() {
   const openReview = useCallback((load) => {
     const receipt = load.receipt ?? { lines: [] }
     setLoadId(load.id)
-    setRead({ supplierName: receipt.supplierName ?? null, referenceDocument: receipt.referenceDocument ?? null, total: receipt.total ?? null })
+    setRead({
+      supplierName: receipt.supplierName ?? null, referenceDocument: receipt.referenceDocument ?? null, total: receipt.total ?? null,
+      supplierTaxId: receipt.supplierTaxId ?? null, issueDate: receipt.issueDate ?? null, subtotal: receipt.subtotal ?? null, tax: receipt.tax ?? null,
+    })
     setRows(toReceiptRows(receipt.lines ?? []))
     setSupplierId(receipt.supplier?.id ?? null)
     setReference(receipt.referenceDocument ?? '')
@@ -164,24 +184,24 @@ export default function ReceiptPhotoPage() {
   }, [])
 
   // ── Fotos ──────────────────────────────────────────────────────────────────
-  const maxPhotos = status?.maxPhotos ?? 6
+  const maxPhotos = status?.maxPhotos ?? 5
   const remaining = status?.remaining ?? 0
   const canRead = status?.enabled === true && remaining > 0
   const addFiles = (fileList) => {
-    const files = Array.from(fileList ?? []).filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name))
+    const files = Array.from(fileList ?? []).filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name) || isPdf(f))
     if (files.length === 0) return
     setError(null)
     setPhotos((prev) => {
       const room = maxPhotos - prev.length
       if (files.length > room) toast.message(t('Máximo {n} fotos por documento.', { n: maxPhotos }))
       return [...prev, ...files.slice(0, Math.max(0, room)).map((file) => ({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, url: URL.createObjectURL(file),
+        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, pdf: isPdf(file), url: isPdf(file) ? null : URL.createObjectURL(file),
       }))]
     })
   }
   const removePhoto = (id) => setPhotos((prev) => {
     const gone = prev.find((p) => p.id === id)
-    if (gone) URL.revokeObjectURL(gone.url)
+    if (gone?.url) URL.revokeObjectURL(gone.url)
     return prev.filter((p) => p.id !== id)
   })
 
@@ -206,7 +226,9 @@ export default function ReceiptPhotoPage() {
       if (id) photoLoadsApi.discard(id).catch(() => {})
       setProgress(null)
       setError({
-        message: e?.response ? getErrorMessage(e) : t('No se pudieron subir las fotos. Revisa tu conexión e inténtalo otra vez.'),
+        message: e?.response ? getErrorMessage(e)
+          : e?.message === 'PDF_TOO_BIG' ? t('Ese PDF pesa demasiado (máximo 850 KB). Sácale una foto a la factura.')
+          : t('No se pudieron subir las fotos. Revisa tu conexión e inténtalo otra vez.'),
         limit: getErrorCode(e) === 'PHOTO_LOAD_LIMIT',
       })
     }
@@ -217,22 +239,25 @@ export default function ReceiptPhotoPage() {
   const patch = (key, changes) => setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...changes } : r)))
   const pickProduct = (key, product) => {
     setRows((prev) => prev.map((r) => (r.key === key ? {
-      ...r, mode: 'match', product, failure: null,
+      ...r, mode: 'match', product, failure: null, matchedBy: null,
       candidates: r.candidates.some((c) => c.id === product.id) ? r.candidates : [product, ...r.candidates],
     } : r)))
     setFinding(null)
   }
   const supplier = suppliers.find((s) => s.id === supplierId) ?? null
-  const differs = read?.total != null && Math.abs(Number(read.total) - summary.total) >= 0.01
+  const counts = useMemo(() => stateCounts(rows), [rows])
+  const balance = useMemo(() => invoiceBalance({ sum: summary.total, total: read?.total, subtotal: read?.subtotal, tax: read?.tax }),
+    [summary.total, read])
 
   const handleCreateSupplier = async (name, extra) => {
     const created = await createSupplier.mutateAsync({
       name, contact: extra?.contact || undefined, phone: extra?.phone || undefined,
+      ...(extra?.ruc ? { ruc: extra.ruc } : {}),
     })
     setSupplierId(created.id)
   }
   const createReadSupplier = async () => {
-    try { await handleCreateSupplier(read.supplierName, {}) } catch (e) { toast.error(getErrorMessage(e)) }
+    try { await handleCreateSupplier(read.supplierName, { ruc: read.supplierTaxId }) } catch (e) { toast.error(getErrorMessage(e)) }
   }
 
   /** Crea los productos nuevos, cierra la lectura y abre «Nueva recepción» ya llena. */
@@ -274,6 +299,12 @@ export default function ReceiptPhotoPage() {
       productOf: (r) => (r.mode === 'new' ? created.get(r.key) : r.product),
       referenceDocument: reference,
       documentTotal: read?.total,
+      // Lo que decía la factura: para el cuadre, las equivalencias del proveedor y «Para mi contador».
+      invoice: {
+        supplierName: read?.supplierName ?? null, supplierTaxId: read?.supplierTaxId ?? null,
+        referenceDocument: read?.referenceDocument ?? null, issueDate: read?.issueDate ?? null,
+        total: read?.total ?? null, subtotal: read?.subtotal ?? null, tax: read?.tax ?? null,
+      },
     })
     try {
       localStorage.setItem(draftKey, JSON.stringify(draft))
@@ -307,7 +338,7 @@ export default function ReceiptPhotoPage() {
           <span className="hidden sm:inline">{t('Volver')}</span>
         </button>
         <div className="min-w-0">
-          <h2 className="text-xl font-bold leading-tight text-gray-900 sm:text-2xl">{t('Recibir mercadería con fotos')}</h2>
+          <h2 className="text-xl font-bold leading-tight text-gray-900 sm:text-2xl">{t('Leer la factura con una foto')}</h2>
           <p className="flex items-center gap-1 text-xs font-medium text-blue-600"><Estoky size={16} animated={false} />{t('Con Estoky, la IA de Eazy Stock')}</p>
         </div>
       </div>
@@ -341,21 +372,26 @@ export default function ReceiptPhotoPage() {
                       onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
                   </label>
                   <label className={`flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50 ${photos.length >= maxPhotos || progress || !canRead ? 'pointer-events-none opacity-40' : ''}`}>
-                    <ImagePlus size={16} />{t('Elegir fotos')}
-                    <input type="file" accept="image/*" multiple className="hidden" data-testid="receipt-photo-files"
+                    <ImagePlus size={16} />{t('Elegir fotos o PDF')}
+                    <input type="file" accept="image/*,application/pdf" multiple className="hidden" data-testid="receipt-photo-files"
                       onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
                   </label>
                 </div>
               </div>
               {photos.length === 0 ? (
                 <div className="rounded-xl border-2 border-dashed border-gray-200 px-6 py-14 text-center text-sm text-gray-400">
-                  {t('Sácale una foto a la factura, la guía o la hoja donde apuntaste lo que llegó.')}
+                  {t('Sácale una foto a la factura, la guía o la hoja donde apuntaste lo que llegó. Si te mandaron la factura electrónica, sube su PDF.')}
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {photos.map((p, i) => (
                     <div key={p.id} className="relative overflow-hidden rounded-xl bg-gray-100 ring-1 ring-gray-200">
-                      <img src={p.url} alt={t('Foto {n}', { n: i + 1 })} className="aspect-[3/4] w-full object-cover" />
+                      {p.pdf ? (
+                        <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 px-2 text-center text-gray-500" data-testid="receipt-photo-pdf">
+                          <FileText size={30} className="text-red-500" />
+                          <span className="w-full truncate text-xs font-semibold">{p.file.name}</span>
+                        </div>
+                      ) : <img src={p.url} alt={t('Foto {n}', { n: i + 1 })} className="aspect-[3/4] w-full object-cover" />}
                       <span className="absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white">{i + 1}</span>
                       {!progress && (
                         <button onClick={() => removePhoto(p.id)} aria-label={t('Quitar foto')}
@@ -404,7 +440,7 @@ export default function ReceiptPhotoPage() {
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
               <p className="flex items-center gap-2 font-bold"><AlertTriangle size={15} />{t('Para que lea bien')}</p>
               <ul className="mt-2 space-y-1">
-                {['La hoja entera, de frente y con buena luz', 'Sin dedos ni sombras encima de los números', 'Si tiene varias hojas, una foto por hoja y en orden', 'A mano también vale, con letra clara'].map((tip) => (
+                {['La hoja entera, de frente y con buena luz', 'Sin dedos ni sombras encima de los números', 'Si tiene varias hojas, una foto por hoja y en orden (hasta 5)', 'El PDF de la factura electrónica se lee mejor que una foto', 'A mano también vale, con letra clara'].map((tip) => (
                   <li key={tip} className="flex items-start gap-2"><CheckCircle2 size={14} className="mt-0.5 flex-shrink-0 text-amber-600" />{t(tip)}</li>
                 ))}
               </ul>
@@ -456,7 +492,7 @@ export default function ReceiptPhotoPage() {
                   />
                   {read?.supplierName && !supplierId && (
                     <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600" data-testid="receipt-photo-read-supplier">
-                      <span>{t('En el documento dice')}: <span className="font-semibold text-gray-900">{read.supplierName}</span></span>
+                      <span>{t('En el documento dice')}: <span className="font-semibold text-gray-900">{read.supplierName}</span>{read.supplierTaxId && <span className="font-mono text-gray-500"> · {taxIdLabel()} {read.supplierTaxId}</span>}</span>
                       <button type="button" onClick={createReadSupplier} disabled={createSupplier.isPending}
                         className="font-bold text-blue-600 hover:underline disabled:opacity-50">{t('Crearlo como proveedor nuevo')}</button>
                     </p>
@@ -470,20 +506,26 @@ export default function ReceiptPhotoPage() {
                   <p className="mt-3 text-sm text-gray-600">
                     {t('Suma de las líneas')}: <span className="font-bold text-gray-900" data-testid="receipt-photo-sum">{formatPrice(summary.total)}</span>
                   </p>
-                  {differs && (
-                    <p className="mt-1 text-xs text-amber-700" data-testid="receipt-photo-total-differs">
-                      {t('El documento dice {total}. Suele ser por impuestos o flete: en la recepción queda el total del documento y puedes cambiarlo.', { total: formatPrice(read.total) })}
+                  {(read?.issueDate || read?.total != null) && (
+                    <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-gray-500" data-testid="receipt-photo-header">
+                      {read.issueDate && <span>{t('Fecha de la factura')}: <span className="font-semibold text-gray-700">{formatNumericDate(read.issueDate)}</span></span>}
+                      {read.total != null && <span>{t('Total de la factura')}: <span className="font-semibold text-gray-700">{formatPrice(read.total)}</span></span>}
                     </p>
                   )}
+                  <InvoiceBalance balance={balance} invoice={read ?? {}} />
                 </div>
               </div>
 
               <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
                 <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
                   <p className="text-sm font-bold text-gray-700">{rows.length === 1 ? t('1 línea leída') : t('{n} líneas leídas', { n: rows.length })}</p>
-                  {summary.toCreate > 0 && (
-                    <span className="text-xs font-semibold text-emerald-700">{summary.toCreate === 1 ? t('1 producto nuevo') : t('{n} productos nuevos', { n: summary.toCreate })}</span>
-                  )}
+                  <div className="flex flex-wrap items-center justify-end gap-1.5" data-testid="receipt-photo-states">
+                    {['sure', 'review', 'missing'].map((k) => counts[k] > 0 && (
+                      <span key={k} data-state={k} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${STATE_CHIP[k].cls}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${STATE_CHIP[k].dot}`} />{counts[k]} · {t(STATE_CHIP[k].text)}
+                      </span>
+                    ))}
+                  </div>
                 </div>
                 <div className="hidden grid-cols-[minmax(0,1.1fr)_minmax(0,1.6fr)_110px_130px_110px] gap-3 border-b border-gray-100 bg-gray-50 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-gray-400 lg:grid">
                   <span>{t('En el documento')}</span><span>{t('Tu producto')}</span><span>{t('Cantidad')}</span><span>{t('Costo unit.')}</span><span className="text-right">{t('Subtotal')}</span>
@@ -503,7 +545,13 @@ export default function ReceiptPhotoPage() {
                             {url && <img src={url} alt="" className="hidden h-10 w-8 flex-shrink-0 rounded object-cover ring-1 ring-gray-200 sm:block" />}
                             <div className="min-w-0">
                               <p className={`break-words text-sm ${skipped ? 'text-gray-400 line-through' : 'text-gray-700'}`}>{r.readName}</p>
-                              <p className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-gray-400">
+                              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-gray-400">
+                                {!skipped && (
+                                  <span data-testid="receipt-photo-state" data-state={rowState(r)}
+                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold ring-1 ${STATE_CHIP[rowState(r)].cls}`}>
+                                    <span className={`h-1.5 w-1.5 rounded-full ${STATE_CHIP[rowState(r)].dot}`} />{t(STATE_CHIP[rowState(r)].text)}
+                                  </span>
+                                )}
                                 {r.code && <span className="font-mono">{r.code}</span>}
                                 {r.confidence === 'LOW' && !skipped && <span className="font-semibold text-amber-600">{t('No se leía claro: revísalo')}</span>}
                               </p>
@@ -519,7 +567,8 @@ export default function ReceiptPhotoPage() {
                                 <p className="min-w-0 break-words text-sm font-semibold text-gray-900" data-testid="receipt-photo-product">
                                   <CheckCircle2 size={14} className="mr-1 inline text-emerald-600" />{r.product.name}
                                 </p>
-                                <button type="button" onClick={() => patch(r.key, { mode: 'pick' })} className="text-xs font-bold text-blue-600 hover:underline">{t('Cambiar')}</button>
+                                {r.matchedBy && MATCH_HINT[r.matchedBy] && <span className="text-[11px] text-gray-400" data-testid="receipt-photo-matched-by" data-by={r.matchedBy}>{t(MATCH_HINT[r.matchedBy])}</span>}
+                                <button type="button" onClick={() => patch(r.key, { mode: 'pick' })} className="text-xs font-bold text-blue-600 hover:underline">{t('Cambiar producto')}</button>
                               </div>
                             ) : r.mode === 'pick' ? (
                               <div className="flex flex-col gap-1.5" data-testid="receipt-photo-pick">
@@ -541,7 +590,7 @@ export default function ReceiptPhotoPage() {
                             ) : r.mode === 'new' ? (
                               <div className="flex flex-col gap-1.5">
                                 <div className="flex items-center gap-2">
-                                  <span className="flex-shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">{t('Nuevo')}</span>
+                                  <span className="flex-shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">{t('Se crea')}</span>
                                   <input value={r.newName} onChange={(e) => patch(r.key, { newName: e.target.value, failure: null })} maxLength={150}
                                     aria-label={t('Nombre del producto nuevo')} data-testid="receipt-photo-new-name"
                                     className={`w-full min-w-0 rounded-lg border px-3 py-2 text-sm font-semibold text-gray-900 outline-none focus:border-blue-400 ${problem === 'NAME' || problem === 'DUPLICATE' || r.failure ? 'border-red-300' : 'border-gray-200'}`} />
