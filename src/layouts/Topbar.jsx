@@ -12,6 +12,8 @@ const PAGE_TITLES = {
   '/sales':              'Ventas',
   '/sales/new':          'Nueva Venta',
   '/stock':              'Stock',
+  '/comprobantes':       'Para mi contador',
+  '/comprobantes/fotos': 'Para mi contador',
   '/reports':            'Reportes',
   '/reports/sellers':    'Vendedores',
   '/reports/customers':  'Análisis de clientes',

@@ -37,6 +37,8 @@ import ProductsPage   from '../pages/ProductsPage'
 import ProductImportPage from '../pages/ProductImportPage'
 import ProductPhotoLoadPage from '../pages/ProductPhotoLoadPage'
 import ReceiptPhotoPage from '../pages/ReceiptPhotoPage'
+import VouchersPage from '../pages/VouchersPage'
+import VoucherPhotoPage from '../pages/VoucherPhotoPage'
 import ProductExportPage from '../pages/ProductExportPage'
 import SalesPage      from '../pages/SalesPage'
 import NewSalePage    from '../pages/NewSalePage'
@@ -136,6 +138,13 @@ export default function AppRouter() {
       {/* 22-nov-2026: «Recibir mercadería con fotos» (IA): la foto de la factura o del cuaderno → la recepción ya llena. */}
       <Route path="/stock/recepcion-fotos" element={
         <ProtectedRoute allowedRoles={['OWNER']}><ReceiptPhotoPage /></ProtectedRoute>
+      } />
+      {/* 23-dic-2026 (notas 300 y 301): «Para mi contador»: fotos de facturas → comprobantes → su Excel. Sólo el dueño. */}
+      <Route path="/comprobantes" element={
+        <ProtectedRoute allowedRoles={['OWNER']}><VouchersPage /></ProtectedRoute>
+      } />
+      <Route path="/comprobantes/fotos" element={
+        <ProtectedRoute allowedRoles={['OWNER']}><VoucherPhotoPage /></ProtectedRoute>
       } />
       <Route path="/products/export" element={
         <ProtectedRoute allowedRoles={['OWNER', 'EMPLOYEE', 'SUPER_ADMIN']}><ProductExportPage /></ProtectedRoute>

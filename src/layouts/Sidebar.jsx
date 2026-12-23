@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import {
+import { FileSpreadsheet,
   LayoutDashboard, Package, ShoppingCart, Plus,
   ArrowUpDown, BarChart2, Users, Building2,
   LogOut, Truck, Tag, FolderOpen, X, Settings, Bell, ChevronDown,
@@ -45,6 +45,8 @@ const OWNER_NAV = [
     { icon: Truck,         label: 'Análisis de proveedores', path: '/reports/suppliers', permission: 'canViewReports' },
     { icon: ShoppingBag,   label: 'Compras y gastos',  path: '/reports/purchases',   permission: 'canViewReports' },
   ] },
+  // 23-dic-2026 (notas 300 y 301): fotos de facturas → Excel para el contador. Sólo el dueño.
+  { icon: FileSpreadsheet, label: 'Para mi contador',  path: '/comprobantes',        permission: null },
   { icon: Wallet,          label: 'Clientes y proveedores', group: 'accounts', children: [
     { icon: Users,         label: 'Clientes',          path: '/customers',           permission: null },
     { icon: Wallet,        label: 'Cuentas x cobrar',  path: '/reports/receivables', permission: 'canViewReports' },

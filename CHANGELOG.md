@@ -3,6 +3,17 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.59.0 — 2026-12-23 (notas 300 y 301: «Para mi contador», fotos de facturas → Excel)
+
+- **Sección nueva «Para mi contador»** (menú del dueño, `/comprobantes`). Tres pasos siempre a la vista: **1 Toma las fotos · 2 Revisa · 3 Descarga**, y un botón principal por pantalla.
+- **Fotos** (`/comprobantes/fotos`): hasta 10 fotos de facturas, boletas y notas de crédito, o de la hoja del cuaderno donde se anotan; se pueden mezclar. Mismo recorrido que «Cargar con fotos» (Estoky leyendo, la lectura se retoma si se cierra la pantalla).
+- **Revisión**: tabla editable, una fila por comprobante, con su foto al lado (en el móvil, una tarjeta por comprobante y la foto a un toque). En amarillo lo vacío y lo que Estoky leyó con dudas. Avisos en claro: «La base más el IGV no da el total», «El RUC no tiene 11 dígitos», «Revisa la fecha», «Está repetido en esta lista», «Ya lo tenías guardado». Nada se completa solo y nada se guarda sin confirmar.
+- **Columna vacía en todos**: antes de guardar pregunta «En estas fotos no encontré «Forma de pago». ¿Qué hacemos?» → «Quitarla de mi Excel» / «Dejarla vacía» / «La lleno yo». **Dato nuevo**: «Vi este dato en tus facturas: «Guía de remisión». ¿Lo quieres como columna?», una sola vez.
+- **«Tu Excel»**, el rompecabezas: cada columna es una pieza que se arrastra (ratón o dedo) o se mueve con flechas, se enciende o se apaga y se renombra; piezas extra (moneda, tipo de cambio, otros cargos, forma de pago, observaciones) y columnas propias con texto fijo o vacías; vista previa en vivo con tres filas de ejemplo; una configuración para compras y otra para ventas. Arranca con la plantilla genérica: Fecha · Tipo · Serie y número · RUC · Proveedor o cliente · Base · IGV · Total.
+- **El mes**: comprobantes de compra guardados (corregir o quitar), ventas registradas en Eazy Stock y ventas anotadas a mano; «Descargar todo el mes» (un archivo con dos hojas, Compras y Ventas), «Solo las compras» y «Descargar ventas del mes». La nota de crédito resta.
+- **«Enviar a mi contador»**: en el teléfono comparte el archivo (WhatsApp, correo…); en la PC lo descarga y abre el chat o el correo del contador. El contacto se pide la primera vez y queda guardado.
+- En español, inglés e italiano. Probado en Chromium contra la API local: escritorio 1440 y móvil 390 px, 31 comprobaciones cada uno, sin errores de JavaScript ni desborde horizontal. `src/utils/vouchers.test.mjs` (11).
+
 ## 1.58.1 — 2026-12-21 (Frank: en modo oscuro, fondo blanco con letra blanca)
 
 - **Modo oscuro**: la barra fija de abajo de «Cargar con fotos» y de «Recibir mercadería con fotos» («Descartar», «Siguiente: ¿cuántos tienes?»…) y el botón de quitar una foto salían BLANCOS con la letra clara. Causa: `bg-white/95` y `bg-white/90` son otra clase que `bg-white` y no tenían su línea `html.dark` en `index.css`. Se mapean de una vez todas las opacidades altas del blanco (/50 a /95) y `hover:bg-violet-200`.
