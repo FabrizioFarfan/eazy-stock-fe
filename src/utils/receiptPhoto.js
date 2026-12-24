@@ -71,6 +71,72 @@ export function invoiceBalance({ sum, total, subtotal, tax }) {
   return { state: sum < target ? 'short' : 'over', against: useBase ? 'subtotal' : 'total', diff }
 }
 
+/**
+ * EL IMPUESTO EN LOS COSTOS (24-dic-2026). La factura electrónica trae el valor unitario SIN el impuesto, pero el
+ * dueño paga el total: si el costo se queda sin impuesto, la ganancia de cada producto sale inflada (en Perú, 18 %).
+ * Cuando el cuadre dice 'noTax', los costos se pueden llevar al precio que de verdad se pagó.
+ *   taxFactor()   → por cuánto multiplicar (total ÷ base), o null si no aplica
+ *   addTax()      → cada costo × factor (4 decimales); recuerda el leído en `costNoTax` para poder volver
+ *   removeTax()   → vuelve a los costos como venían en la factura
+ *   hasTax()      → si a estas filas ya se les sumó
+ * Un costo que el dueño escribe a mano después de sumar se respeta: pierde su `costNoTax`.
+ */
+export function taxFactor({ total, subtotal, tax }) {
+  const t = Number(total)
+  let base = Number(subtotal)
+  if (!(base > 0) && Number(tax) > 0 && Number(tax) < t) base = round2(t - Number(tax))
+  if (!(t > 0) || !(base > 0) || base >= t) return null
+  const factor = t / base
+  // Más de 1.5 no es un impuesto: algo se leyó mal.
+  return factor > 1.0005 && factor <= 1.5 ? factor : null
+}
+
+const round4 = (n) => Math.round(n * 10000) / 10000
+
+export function addTax(rows, factor) {
+  if (!(factor > 1)) return rows
+  return rows.map((r) => {
+    if (r.costNoTax != null) return r
+    const cost = parseNumber(r.cost)
+    if (cost == null || cost <= 0) return r
+    return { ...r, costNoTax: r.cost, cost: String(round4(cost * factor)) }
+  })
+}
+
+export function removeTax(rows) {
+  return rows.map((r) => {
+    if (r.costNoTax == null) return r
+    const { costNoTax, ...rest } = r
+    return { ...rest, cost: costNoTax }
+  })
+}
+
+export const hasTax = (rows) => rows.some((r) => r.costNoTax != null)
+
+/** La suma de las filas como venían en la factura (antes de sumar el impuesto): para saber si cuadraba con la base. */
+export function sumNoTax(rows) {
+  let total = 0
+  for (const r of rows) {
+    if (r.mode === 'skip') continue
+    const qty = parseNumber(r.qty)
+    const cost = (r.costNoTax ?? r.cost).trim() === '' ? 0 : parseNumber(r.costNoTax ?? r.cost)
+    if (qty != null && cost != null) total += qty * cost
+  }
+  return round2(total)
+}
+
+/** «Lo aprendido», agrupado por proveedor y filtrado por lo que se busca (en lo escrito, el código o el producto). */
+export function groupLearned(items = [], query = '') {
+  const q = query.trim().toLowerCase()
+  const groups = new Map()
+  for (const a of items) {
+    if (q && ![a.readName, a.supplierCode, a.productName, a.supplierName].some((v) => (v ?? '').toLowerCase().includes(q))) continue
+    if (!groups.has(a.supplierId)) groups.set(a.supplierId, { supplierId: a.supplierId, supplierName: a.supplierName, items: [] })
+    groups.get(a.supplierId).items.push(a)
+  }
+  return [...groups.values()]
+}
+
 /** «F001-000482» → { series: 'F001', number: '000482' }; sin guion, todo es el número. */
 export function splitDocument(reference) {
   const ref = (reference ?? '').trim().replace(/^(factura|boleta|fact\.?|bol\.?)\s*(n[°ºo.]*)?\s*/i, '')

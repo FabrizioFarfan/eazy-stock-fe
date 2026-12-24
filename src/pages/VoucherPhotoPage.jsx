@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertTriangle, ArrowLeft, Camera, CheckCircle2, Eye, ImagePlus, Loader2, RotateCcw, Save, Sparkles, Trash2, X,
+  AlertTriangle, ArrowLeft, Camera, CheckCircle2, Eye, FileText, ImagePlus, Loader2, RotateCcw, Save, Sparkles, Trash2, X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { photoLoadsApi } from '../services/endpoints/photoLoads'
@@ -14,7 +14,7 @@ import { reviewFields } from '../utils/voucherFields'
 import { getErrorCode, getErrorMessage } from '../utils/handleApiError'
 import { shrinkImage } from '../utils/productImage'
 import { formatPrice } from '../utils/formatMoney'
-import { MAX_PHOTO_BYTES } from '../utils/photoLoad'
+import { MAX_PDF_BYTES, MAX_PHOTO_BYTES, isPdfFile } from '../utils/photoLoad'
 import {
   WARNING_TEXT, addPiece, buildConfirmBody, cleanColumns, currentPeriod, genericColumns, isPeriod, missingColumns,
   newExtras, periodLabel, reviewSummary, rowWarnings, toVoucherRows, toggleColumn,
@@ -34,6 +34,11 @@ import { useLang, useT } from '../i18n'
  */
 
 async function prepare(file) {
+  // El PDF de la factura electrónica va tal cual (24-dic-2026): no se puede reducir aquí.
+  if (isPdfFile(file)) {
+    if (file.size > MAX_PDF_BYTES) throw new Error('PDF_TOO_BIG')
+    return file
+  }
   for (const [maxPx, quality] of [[1700, 0.85], [1500, 0.75], [1300, 0.65], [1100, 0.55]]) {
     const out = await shrinkImage(file, { maxPx, quality })
     if (out.size <= MAX_PHOTO_BYTES) return out
@@ -137,20 +142,20 @@ export default function VoucherPhotoPage() {
   const remaining = status?.remaining ?? 0
   const canRead = status?.enabled === true && remaining > 0
   const addFiles = (fileList) => {
-    const files = Array.from(fileList ?? []).filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name))
+    const files = Array.from(fileList ?? []).filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name) || isPdfFile(f))
     if (files.length === 0) return
     setError(null)
     setPhotos((prev) => {
       const room = maxPhotos - prev.length
       if (files.length > room) toast.message(t('Máximo {n} fotos cada vez.', { n: maxPhotos }))
       return [...prev, ...files.slice(0, Math.max(0, room)).map((file) => ({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, url: URL.createObjectURL(file),
+        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, pdf: isPdfFile(file), url: isPdfFile(file) ? null : URL.createObjectURL(file),
       }))]
     })
   }
   const removePhoto = (id) => setPhotos((prev) => {
     const gone = prev.find((p) => p.id === id)
-    if (gone) URL.revokeObjectURL(gone.url)
+    if (gone?.url) URL.revokeObjectURL(gone.url)
     return prev.filter((p) => p.id !== id)
   })
 
@@ -174,7 +179,12 @@ export default function VoucherPhotoPage() {
       setProgress(null)
       if (id) photoLoadsApi.discard(id).catch(() => {})
       const code = getErrorCode(e)
-      setError({ message: e?.response ? getErrorMessage(e) : t('No se pudieron subir las fotos. Revisa tu conexión e inténtalo otra vez.'), limit: code === 'PHOTO_LOAD_LIMIT' })
+      setError({
+        message: e?.response ? getErrorMessage(e)
+          : e?.message === 'PDF_TOO_BIG' ? t('Ese PDF pesa demasiado (máximo 5 MB). Sácale una foto a la factura.')
+          : t('No se pudieron subir las fotos. Revisa tu conexión e inténtalo otra vez.'),
+        limit: code === 'PHOTO_LOAD_LIMIT',
+      })
     }
   }
 
@@ -216,7 +226,7 @@ export default function VoucherPhotoPage() {
     setSaving(true)
     try {
       const result = (await vouchersApi.confirm(loadId, buildConfirmBody(rows, period))).data.data
-      photos.forEach((p) => URL.revokeObjectURL(p.url))
+      photos.forEach((p) => { if (p.url) URL.revokeObjectURL(p.url) })
       const month = result.periods?.includes(period) || !result.periods?.length ? period : result.periods[result.periods.length - 1]
       navigate(`/comprobantes?mes=${month}&guardados=${result.saved}${result.skippedDuplicates ? `&repetidos=${result.skippedDuplicates}` : ''}`)
     } catch (e) {
@@ -316,8 +326,8 @@ export default function VoucherPhotoPage() {
                       onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
                   </label>
                   <label className={`flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50 ${photos.length >= maxPhotos || progress || !canRead ? 'pointer-events-none opacity-40' : ''}`}>
-                    <ImagePlus size={16} />{t('Elegir fotos')}
-                    <input type="file" accept="image/*" multiple className="hidden" data-testid="voucher-photo-files"
+                    <ImagePlus size={16} />{t('Elegir fotos o PDF')}
+                    <input type="file" accept="image/*,application/pdf" multiple className="hidden" data-testid="voucher-photo-files"
                       onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
                   </label>
                 </div>
@@ -332,7 +342,12 @@ export default function VoucherPhotoPage() {
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-5">
                   {photos.map((p, i) => (
                     <div key={p.id} className="relative overflow-hidden rounded-xl bg-gray-100 ring-1 ring-gray-200">
-                      <img src={p.url} alt={t('Foto {n}', { n: i + 1 })} className="aspect-[3/4] w-full object-cover" />
+                      {p.pdf ? (
+                        <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 px-2 text-center text-gray-500" data-testid="voucher-photo-pdf">
+                          <FileText size={28} className="text-red-500" />
+                          <span className="w-full truncate text-xs font-semibold">{p.file.name}</span>
+                        </div>
+                      ) : <img src={p.url} alt={t('Foto {n}', { n: i + 1 })} className="aspect-[3/4] w-full object-cover" />}
                       <span className="absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white">{i + 1}</span>
                       {!progress && (
                         <button onClick={() => removePhoto(p.id)} aria-label={t('Quitar foto')}
@@ -527,7 +542,9 @@ export default function VoucherPhotoPage() {
                       </>
                     ) : (
                       <p className="px-2 py-8 text-center text-sm text-gray-400">
-                        {t('Las fotos se borran después de leerlas. Si retomaste esta lectura, ya no están: revisa con el papel en la mano.')}
+                        {shownRow && photos[shownRow.photo - 1]?.pdf
+                          ? t('Este comprobante viene de un PDF: compáralo con el archivo.')
+                          : t('Las fotos se borran después de leerlas. Si retomaste esta lectura, ya no están: revisa con el papel en la mano.')}
                       </p>
                     )}
                   </div>

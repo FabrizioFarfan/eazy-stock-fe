@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeft, DollarSign, PackagePlus, Sliders, Loader2,
-  TrendingUp, TrendingDown, FileText, Phone, User, Package, History,
+  TrendingUp, TrendingDown, FileText, Phone, User, Package, History, BookOpenCheck,
 } from 'lucide-react'
 import { suppliersApi } from '../services/endpoints/suppliers'
 import {
@@ -15,6 +15,7 @@ import { formatPrice } from '../utils/formatMoney'
 import PaymentModal from '../components/accounts/PaymentModal'
 import AdjustmentModal from '../components/accounts/AdjustmentModal'
 import DebtAddModal from '../components/accounts/DebtAddModal'
+import LearnedAliasesModal from '../components/stock/LearnedAliasesModal'
 import { useT, dateLocale } from '../i18n'
 import { ProfileHero, ActionButton, InfoRow, SectionTitle } from '../components/accounts/AccountKit'
 import { formatPhoneDisplay } from '../utils/phone'
@@ -55,6 +56,7 @@ export default function SupplierDetailPage() {
   const [showDebt, setShowDebt]             = useState(false)
   const [showPayment, setShowPayment]       = useState(false)
   const [showAdjustment, setShowAdjustment] = useState(false)
+  const [showLearned, setShowLearned]       = useState(false)
 
   if (isLoading) {
     return <div className="flex justify-center py-20"><Loader2 size={28} className="animate-spin text-gray-400" /></div>
@@ -118,6 +120,10 @@ export default function SupplierDetailPage() {
           )}
           <ActionButton icon={Package} label={t('Ver sus productos')} hint={t('Lo que le compras')}
             onClick={() => navigate(`/products?supplierId=${supplier.id}`)} />
+          {can('canManageProducts') && (
+            <ActionButton icon={BookOpenCheck} label={t('Cómo llama a tus productos')} hint={t('Lo que Estoky aprendió de sus facturas')}
+              onClick={() => setShowLearned(true)} />
+          )}
           <div className="rounded-2xl border border-gray-100 bg-white px-4 py-1 shadow-sm">
             <InfoRow label={t('Crédito que nos da')} value={limit != null ? formatPrice(limit) : '—'} />
             <div className="border-t border-gray-50" />
@@ -188,6 +194,7 @@ export default function SupplierDetailPage() {
         </div>
       </div>
 
+      {showLearned && <LearnedAliasesModal supplierId={supplier.id} supplierName={supplier.name} onClose={() => setShowLearned(false)} />}
       {showDebt && (
         <DebtAddModal supplier={supplier} mutation={addDebt} onClose={() => setShowDebt(false)} />
       )}

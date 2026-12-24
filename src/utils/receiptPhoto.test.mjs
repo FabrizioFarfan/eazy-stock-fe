@@ -140,3 +140,49 @@ test('el borrador lleva cómo venía escrito cada producto, y de ahí salen las 
   assert.equal(aliasItems([{ product: clavo2, reads: draft.items[0].reads }])[0].productId, 'p2')
   assert.deepEqual(aliasItems([{ product: cemento }]), [])
 })
+
+// ── 24-dic-2026: el impuesto en los costos y «Lo aprendido» ──
+import { taxFactor, addTax, removeTax, hasTax, sumNoTax, groupLearned } from './receiptPhoto.js'
+
+test('impuesto: el factor sale del total y la base, y no se inventa', () => {
+  assert.ok(Math.abs(taxFactor({ total: 118, subtotal: 100 }) - 1.18) < 1e-9)
+  assert.ok(Math.abs(taxFactor({ total: 118, tax: 18 }) - 1.18) < 1e-9)
+  assert.equal(taxFactor({ total: 118 }), null)
+  assert.equal(taxFactor({ total: 118, subtotal: 118 }), null)
+  assert.equal(taxFactor({ total: 300, subtotal: 100 }), null) // eso no es un impuesto
+})
+
+test('impuesto: sumar lleva los costos al total, volver los deja como en la factura', () => {
+  const rows = toReceiptRows([
+    { ref: 1, name: 'Cemento', quantity: 10, unitCost: 25.4237, match: { id: 'a', name: 'Cemento' } },
+    { ref: 2, name: 'Clavo', quantity: 3, unitCost: 5, match: { id: 'b', name: 'Clavo' } },
+    { ref: 3, name: 'Sin precio', quantity: 1, match: { id: 'c', name: 'X' } },
+  ])
+  const head = { total: 317.7, subtotal: 269.24 }
+  assert.equal(invoiceBalance({ sum: receiptSummary(rows).total, ...head }).state, 'noTax')
+  const withTax = addTax(rows, taxFactor(head))
+  assert.equal(hasTax(withTax), true)
+  assert.equal(withTax[0].costNoTax, '25.4237')
+  assert.equal(withTax[2].cost, '') // sin costo leído, no se toca
+  assert.equal(invoiceBalance({ sum: receiptSummary(withTax).total, ...head }).state, 'ok')
+  assert.equal(sumNoTax(withTax), receiptSummary(rows).total)
+  assert.deepEqual(addTax(withTax, 1.18), withTax) // no se suma dos veces
+  const back = removeTax(withTax)
+  assert.equal(hasTax(back), false)
+  assert.deepEqual(back.map((r) => r.cost), rows.map((r) => r.cost))
+  // un costo corregido a mano después de sumar ya no vuelve atrás
+  const edited = withTax.map((r) => (r.key === 2 ? { ...r, cost: '6', costNoTax: undefined } : r))
+  assert.equal(removeTax(edited)[1].cost, '6')
+})
+
+test('lo aprendido: por proveedor y con búsqueda', () => {
+  const items = [
+    { id: 1, supplierId: 's1', supplierName: 'Adelta', readName: 'OATEY CPVC 118ML', supplierCode: 'ot-118', productName: 'Pegamento CPVC' },
+    { id: 2, supplierId: 's1', supplierName: 'Adelta', readName: 'CEM SOL 42.5', supplierCode: null, productName: 'Cemento Sol' },
+    { id: 3, supplierId: 's2', supplierName: 'Hetesur', readName: 'CLAVO 2"', supplierCode: null, productName: 'Clavo 2 pulgadas' },
+  ]
+  assert.deepEqual(groupLearned(items).map((g) => [g.supplierName, g.items.length]), [['Adelta', 2], ['Hetesur', 1]])
+  assert.deepEqual(groupLearned(items, 'cemento').map((g) => g.items.map((i) => i.id)), [[2]])
+  assert.deepEqual(groupLearned(items, 'OT-118').map((g) => g.items.map((i) => i.id)), [[1]])
+  assert.deepEqual(groupLearned(items, 'nada'), [])
+})

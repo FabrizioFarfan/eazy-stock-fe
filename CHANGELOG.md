@@ -3,6 +3,13 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.63.0 — 2026-12-24 (recepción con foto de la factura, 2.ª tanda)
+
+- **El impuesto en los costos**: la factura electrónica trae el valor unitario sin IGV, pero el dueño paga el total; con el costo sin impuesto la ganancia de cada producto salía inflada. Cuando los renglones cuadran con la base, los costos se llevan solos al precio pagado (+18 % en Perú, el porcentaje sale de la propia factura) y debajo de cada costo queda «En la factura: …». Un botón lo deshace («Dejarlos sin impuesto») o lo vuelve a aplicar, y la elección se recuerda en ese navegador para las siguientes facturas.
+- **PDF de hasta 5 MB** al leer la factura (antes 850 KB).
+- **«Para mi contador» acepta PDF** además de fotos («Elegir fotos o PDF»).
+- **«Lo que Estoky ya aprendió»**: pantalla para ver, proveedor por proveedor, cómo llama cada uno a tus productos y **olvidar** lo que aprendió mal. Se abre desde «Leer la factura con una foto» y desde la ficha de cada proveedor («Cómo llama a tus productos»).
+
 ## 1.62.0 — 2026-12-23 (nota 306, parte B: recepción con foto de la factura)
 
 - **«Leer la factura con una foto»** dentro de «Nueva recepción» (dueño, y sólo si la lectura está disponible). Hasta **5 fotos por factura**, o el **PDF de la factura electrónica** (hasta 850 KB). Mismo cupo y contador que las demás lecturas de recepción.

@@ -32,5 +32,8 @@ export const photoLoadsApi = {
   // Nota 306 B: al registrar la recepción leída, cómo llamó el proveedor a cada producto confirmado.
   // body: { supplierId, supplierTaxId, items: [{ name, code, productId }] }
   saveAliases: (body) => api.post('/photo-loads/receipt-aliases', body),
+  // «Lo aprendido» (API 1.48.0): [{ id, supplierId, supplierName, readName, supplierCode, productId, productName, updatedAt }]
+  learnedAliases: (supplierId) => api.get('/photo-loads/receipt-aliases', { params: supplierId ? { supplierId } : undefined }),
+  forgetAlias: (id) => api.delete(`/photo-loads/receipt-aliases/${id}`),
   discard: (id) => api.delete(`/photo-loads/${id}`),
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Camera, CheckCircle2, FileText, ImagePlus, Loader2, PackagePlus, Search, Sparkles, X,
+  AlertTriangle, ArrowLeft, ArrowRight, BookOpenCheck, Camera, CheckCircle2, FileText, ImagePlus, Loader2, PackagePlus, Search, Sparkles, X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { photoLoadsApi } from '../services/endpoints/photoLoads'
@@ -17,8 +17,11 @@ import SupplierReceiptModal, { InvoiceBalance } from '../components/stock/Suppli
 import { getErrorCode, getErrorMessage } from '../utils/handleApiError'
 import { shrinkImage } from '../utils/productImage'
 import { currencySymbol, formatPrice } from '../utils/formatMoney'
-import { MAX_PHOTO_BYTES, PHOTO_UNITS } from '../utils/photoLoad'
-import { buildReceiptDraft, invoiceBalance, newProductBody, receiptSummary, rowState, stateCounts, toReceiptRows } from '../utils/receiptPhoto'
+import { MAX_PDF_BYTES, MAX_PHOTO_BYTES, PHOTO_UNITS, isPdfFile as isPdf } from '../utils/photoLoad'
+import {
+  addTax, buildReceiptDraft, hasTax, invoiceBalance, newProductBody, receiptSummary, removeTax, rowState, stateCounts, sumNoTax, taxFactor, toReceiptRows,
+} from '../utils/receiptPhoto'
+import LearnedAliasesModal from '../components/stock/LearnedAliasesModal'
 import { taxIdLabel } from '../utils/taxIdText'
 import { formatNumericDate } from '../utils/formatDate'
 import { useT } from '../i18n'
@@ -43,8 +46,6 @@ const PROBLEM_TEXT = {
   DUPLICATE: 'Está repetido en esta lista',
 }
 
-const isPdf = (file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name ?? '')
-
 // Nota 306 B: los tres estados de cada renglón, a la vista.
 const STATE_CHIP = {
   sure: { text: 'Seguro', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', dot: 'bg-emerald-500' },
@@ -56,7 +57,7 @@ const MATCH_HINT = { CODE: 'Por su código', ALIAS: 'Así lo llamó antes este p
 async function prepare(file) {
   // El PDF de la factura va tal cual: no se puede reducir aquí.
   if (isPdf(file)) {
-    if (file.size > MAX_PHOTO_BYTES) throw new Error('PDF_TOO_BIG')
+    if (file.size > MAX_PDF_BYTES) throw new Error('PDF_TOO_BIG')
     return file
   }
   for (const [maxPx, quality] of [[1700, 0.85], [1500, 0.75], [1300, 0.65], [1100, 0.55]]) {
@@ -121,6 +122,7 @@ export default function ReceiptPhotoPage() {
   const [reference, setReference] = useState('')
   const [finding, setFinding] = useState(null) // key de la línea con el buscador abierto
   const [saving, setSaving] = useState(false)
+  const [learnedOpen, setLearnedOpen] = useState(false)
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
@@ -128,6 +130,9 @@ export default function ReceiptPhotoPage() {
   const createSupplier = useCreateSupplier()
   const suppliers = useMemo(() => suppliersData?.content ?? [], [suppliersData])
   const draftKey = `eazystock_receipt_draft_${user?.businessId ?? 'global'}`
+  // El impuesto en los costos (24-dic-2026): se recuerda lo que el dueño eligió la última vez. Sin elegir, se suma:
+  // así el costo es lo que de verdad pagó y queda igual que cuando teclea la factura a mano.
+  const taxKey = `eazystock_receipt_tax_${user?.businessId ?? 'global'}`
 
   const openReview = useCallback((load) => {
     const receipt = load.receipt ?? { lines: [] }
@@ -136,11 +141,17 @@ export default function ReceiptPhotoPage() {
       supplierName: receipt.supplierName ?? null, referenceDocument: receipt.referenceDocument ?? null, total: receipt.total ?? null,
       supplierTaxId: receipt.supplierTaxId ?? null, issueDate: receipt.issueDate ?? null, subtotal: receipt.subtotal ?? null, tax: receipt.tax ?? null,
     })
-    setRows(toReceiptRows(receipt.lines ?? []))
+    const fresh = toReceiptRows(receipt.lines ?? [])
+    const head = { total: receipt.total, subtotal: receipt.subtotal, tax: receipt.tax }
+    const factor = taxFactor(head)
+    let keep = false
+    try { keep = localStorage.getItem(taxKey) === 'keep' } catch { /* sin almacenamiento */ }
+    const cuadraSinImpuesto = invoiceBalance({ sum: receiptSummary(fresh).total, ...head })?.state === 'noTax'
+    setRows(factor && cuadraSinImpuesto && !keep ? addTax(fresh, factor) : fresh)
     setSupplierId(receipt.supplier?.id ?? null)
     setReference(receipt.referenceDocument ?? '')
     setStage('review')
-  }, [])
+  }, [taxKey])
 
   const follow = useCallback(async (id) => {
     setLoadId(id)
@@ -227,7 +238,7 @@ export default function ReceiptPhotoPage() {
       setProgress(null)
       setError({
         message: e?.response ? getErrorMessage(e)
-          : e?.message === 'PDF_TOO_BIG' ? t('Ese PDF pesa demasiado (máximo 850 KB). Sácale una foto a la factura.')
+          : e?.message === 'PDF_TOO_BIG' ? t('Ese PDF pesa demasiado (máximo 5 MB). Sácale una foto a la factura.')
           : t('No se pudieron subir las fotos. Revisa tu conexión e inténtalo otra vez.'),
         limit: getErrorCode(e) === 'PHOTO_LOAD_LIMIT',
       })
@@ -248,6 +259,16 @@ export default function ReceiptPhotoPage() {
   const counts = useMemo(() => stateCounts(rows), [rows])
   const balance = useMemo(() => invoiceBalance({ sum: summary.total, total: read?.total, subtotal: read?.subtotal, tax: read?.tax }),
     [summary.total, read])
+  const factor = useMemo(() => (read ? taxFactor(read) : null), [read])
+  const taxAdded = hasTax(rows)
+  // Se ofrece sumar cuando los costos leídos cuadran con la base; se ofrece volver cuando ya se sumó.
+  const canAddTax = !taxAdded && factor != null
+    && invoiceBalance({ sum: sumNoTax(rows), total: read?.total, subtotal: read?.subtotal, tax: read?.tax })?.state === 'noTax'
+  const chooseTax = (add) => {
+    try { localStorage.setItem(taxKey, add ? 'add' : 'keep') } catch { /* sin almacenamiento */ }
+    setRows((prev) => (add ? addTax(prev, factor) : removeTax(prev)))
+  }
+  const taxPercent = factor ? Math.round((factor - 1) * 1000) / 10 : null
 
   const handleCreateSupplier = async (name, extra) => {
     const created = await createSupplier.mutateAsync({
@@ -437,6 +458,14 @@ export default function ReceiptPhotoPage() {
                 ))}
               </ol>
             </div>
+            <button type="button" onClick={() => setLearnedOpen(true)} data-testid="receipt-photo-learned"
+              className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white p-4 text-left shadow-sm hover:border-blue-200 hover:bg-blue-50/40">
+              <BookOpenCheck size={18} className="mt-0.5 flex-shrink-0 text-blue-600" />
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-gray-900">{t('Lo que Estoky ya aprendió')}</span>
+                <span className="block text-xs text-gray-500">{t('Cómo llama cada proveedor a tus productos. Si aprendió algo mal, aquí lo borras.')}</span>
+              </span>
+            </button>
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
               <p className="flex items-center gap-2 font-bold"><AlertTriangle size={15} />{t('Para que lea bien')}</p>
               <ul className="mt-2 space-y-1">
@@ -513,6 +542,20 @@ export default function ReceiptPhotoPage() {
                     </p>
                   )}
                   <InvoiceBalance balance={balance} invoice={read ?? {}} />
+                  {(canAddTax || taxAdded) && (
+                    <div data-testid="receipt-photo-tax" data-added={taxAdded ? 'yes' : 'no'}
+                      className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-blue-50 px-3 py-2.5 text-xs leading-relaxed text-blue-900 ring-1 ring-blue-100">
+                      <span className="min-w-0 flex-1 basis-56">
+                        {taxAdded
+                          ? <><span className="font-bold">{t('A los costos ya se les sumó el impuesto (+{p} %).', { p: taxPercent })}</span>{' '}{t('Es lo que de verdad pagaste por cada producto: así tu ganancia sale bien.')}</>
+                          : <><span className="font-bold">{t('Estos costos van sin el impuesto.')}</span>{' '}{t('Si lo sumas (+{p} %), el costo de cada producto es lo que de verdad pagaste.', { p: taxPercent })}</>}
+                      </span>
+                      <button type="button" onClick={() => chooseTax(!taxAdded)} data-testid="receipt-photo-tax-toggle"
+                        className={`flex-shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold ${taxAdded ? 'border border-blue-200 bg-white text-blue-700 hover:bg-blue-100' : 'bg-blue-600 text-white hover:bg-blue-700'}`}>
+                        {taxAdded ? t('Dejarlos sin impuesto') : t('Sumar el impuesto a los costos')}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -628,10 +671,13 @@ export default function ReceiptPhotoPage() {
                               <span className="mb-0.5 block text-[11px] font-bold uppercase tracking-wide text-gray-400 lg:hidden">{t('Costo unit.')}</span>
                               <div className={`flex items-center rounded-lg border bg-white px-2 ${problem === 'COST' ? 'border-red-300' : 'border-gray-200'}`}>
                                 <span className="text-xs text-gray-400">{symbol}</span>
-                                <input value={r.cost} onChange={(e) => patch(r.key, { cost: e.target.value })} disabled={skipped} inputMode="decimal"
+                                <input value={r.cost} onChange={(e) => patch(r.key, { cost: e.target.value, costNoTax: undefined })} disabled={skipped} inputMode="decimal"
                                   aria-label={t('Costo unit.')} data-testid="receipt-photo-cost"
                                   className="w-full min-w-0 bg-transparent px-1.5 py-2 text-sm outline-none disabled:text-gray-400" />
                               </div>
+                              {r.costNoTax != null && !skipped && (
+                                <span className="mt-0.5 block text-[11px] text-gray-400" data-testid="receipt-photo-cost-read">{t('En la factura: {cost}', { cost: r.costNoTax })}</span>
+                              )}
                             </label>
                             <p className="self-end py-2 text-right text-sm font-semibold text-gray-900 lg:self-start">
                               {!skipped && Number.isFinite(qty) && Number.isFinite(cost) && qty * cost > 0 ? formatPrice(qty * cost) : '—'}
@@ -667,6 +713,7 @@ export default function ReceiptPhotoPage() {
 
       {/* ── 4. La recepción, ya llena: se guarda como cualquier compra ── */}
       {stage === 'receipt' && <SupplierReceiptModal fromPhotos onClose={() => navigate('/stock')} />}
+      {learnedOpen && <LearnedAliasesModal onClose={() => setLearnedOpen(false)} />}
     </div>
   )
 }

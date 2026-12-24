@@ -3,6 +3,9 @@
 export const PHOTO_UNITS = ['unidad', 'metro', 'kilo', 'litro']
 /** El servidor no acepta fotos de más de 900 KB (y nginx corta la petición a 1 MB). */
 export const MAX_PHOTO_BYTES = 850 * 1024
+/** El PDF de una factura no se puede reducir aquí: el servidor lo acepta hasta 5 MB (24-dic-2026). */
+export const MAX_PDF_BYTES = 5 * 1024 * 1024
+export const isPdfFile = (file) => file?.type === 'application/pdf' || /\.pdf$/i.test(file?.name ?? '')
 
 /** «12,50» → 12.5 · '' → null · «abc» → null. Nunca negativo. */
 export function parseNumber(raw) {
