@@ -3,6 +3,11 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.63.1 — 2026-12-24 (el final de la página en el celular)
+
+- **En el celular no se llegaba al final de la página**: la app medía la pantalla contando la barra de direcciones del navegador, así que el último trozo quedaba fuera. Ahora mide lo que de verdad se ve.
+- **Los botones del pie ya no tapan la última línea** en «Leer la factura con una foto», «Para mi contador» y «Carga tu inventario con fotos»: van pegados al fondo de la zona que se desplaza en vez de fijos sobre la pantalla (en el celular ocupan dos renglones y el hueco reservado no alcanzaba).
+
 ## 1.63.0 — 2026-12-24 (recepción con foto de la factura, 2.ª tanda)
 
 - **El impuesto en los costos**: la factura electrónica trae el valor unitario sin IGV, pero el dueño paga el total; con el costo sin impuesto la ganancia de cada producto salía inflada. Cuando los renglones cuadran con la base, los costos se llevan solos al precio pagado (+18 % en Perú, el porcentaje sale de la propia factura) y debajo de cada costo queda «En la factura: …». Un botón lo deshace («Dejarlos sin impuesto») o lo vuelve a aplicar, y la elección se recuerda en ese navegador para las siguientes facturas.

@@ -833,3 +833,10 @@ html.dark .placeholder-gray-300::placeholder { color: #6B7280; }
 @media (prefers-reduced-motion: reduce) {
   .estoky-blink, .estoky-idle, .estoky-read, .estoky-hop { animation: none; }
 }
+
+/* El marco de la app mide lo que de verdad se ve en el teléfono: con 100vh, la barra de direcciones del
+   navegador móvil tapaba el final de la página y no se llegaba con el scroll (24-dic-2026). */
+.app-frame { height: 100vh; height: 100dvh; }
+/* Barra de botones al pie de una página: pegada al fondo de la zona que se desplaza (no fija sobre la
+   pantalla), así nunca tapa la última línea; respeta la franja inferior de los iPhone. */
+.app-bottom-bar { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }

@@ -101,7 +101,7 @@ export default function AppLayout({ children }) {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="app-frame flex h-screen overflow-hidden">
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <Topbar onMenuClick={() => setSidebarOpen(true)} />

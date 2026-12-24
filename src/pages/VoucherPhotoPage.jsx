@@ -415,7 +415,7 @@ export default function VoucherPhotoPage() {
 
       {/* ── 2. Revisa ── */}
       {stage === 'review' && (
-        <div className="flex flex-col gap-4 pb-28">
+        <div className="flex flex-col gap-4">
           {rows.length === 0 ? (
             <div className="rounded-2xl border border-gray-100 bg-white px-6 py-16 text-center shadow-sm">
               <p className="text-lg font-bold text-gray-900">{t('No encontramos comprobantes en esas fotos')}</p>
@@ -554,7 +554,7 @@ export default function VoucherPhotoPage() {
           )}
 
           {rows.length > 0 && (
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-64">
+            <div className="app-bottom-bar sticky -bottom-4 z-30 -mx-4 -mb-4 border-t border-gray-200 bg-white/95 px-4 pt-3 backdrop-blur md:-bottom-6 md:-mx-6 md:-mb-6">
               <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-5 gap-y-2">
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-bold text-gray-900">

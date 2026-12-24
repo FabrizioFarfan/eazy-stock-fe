@@ -445,7 +445,7 @@ export default function ProductPhotoLoadPage() {
 
       {/* ── 4. Revisión ── */}
       {stage === 'review' && (
-        <div className="flex flex-col gap-4 pb-24">
+        <div className="flex flex-col gap-4">
           {rows.length === 0 ? (
             <div className="rounded-2xl border border-gray-100 bg-white px-6 py-16 text-center shadow-sm">
               <p className="text-lg font-bold text-gray-900">{t('No encontramos productos en esas fotos')}</p>
@@ -585,7 +585,7 @@ export default function ProductPhotoLoadPage() {
 
           {/* botones siempre a la vista */}
           {rows.length > 0 && (
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-64">
+            <div className="app-bottom-bar sticky -bottom-4 z-30 -mx-4 -mb-4 border-t border-gray-200 bg-white/95 px-4 pt-3 backdrop-blur md:-bottom-6 md:-mx-6 md:-mb-6">
               <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
                 <button onClick={discard} className="flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-500 hover:bg-gray-100">
                   <Trash2 size={14} />{t('Descartar')}
@@ -689,7 +689,7 @@ function CountStep({ t, rows, index, setIndex, patch, photoUrl, symbol, supplier
   const onKey = (e) => { if (e.key === 'Enter') { e.preventDefault(); next() } }
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 pb-24">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 pb-4">
       <div>
         <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-gray-500">
           <span>{t('Producto {a} de {b}', { a: index + 1, b: rows.length })}</span>
@@ -756,7 +756,7 @@ function CountStep({ t, rows, index, setIndex, patch, photoUrl, symbol, supplier
         </label>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-64">
+      <div className="app-bottom-bar sticky -bottom-4 z-30 -mx-4 -mb-4 border-t border-gray-200 bg-white/95 px-4 pt-3 backdrop-blur md:-bottom-6 md:-mx-6 md:-mb-6">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <button onClick={() => (index === 0 ? onBackToList() : setIndex(index - 1))}
             className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50">
