@@ -3,6 +3,10 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.64.0 — 2026-12-24 (chat con Estoky)
+
+- **«Pregúntale a Estoky»** en la barra de arriba (dueño y vendedores): se abre un panel a la derecha (pantalla completa en el celular) para preguntar por el stock con el código o el nombre del producto, o qué se está acabando. Contesta en texto y enseña los productos con su stock. Se puede dictar con el micrófono donde el navegador lo permite. Muestra cuántas preguntas quedan hoy. Sólo consulta: no cambia nada.
+
 ## 1.63.1 — 2026-12-24 (el final de la página en el celular)
 
 - **En el celular no se llegaba al final de la página**: la app medía la pantalla contando la barra de direcciones del navegador, así que el último trozo quedaba fuera. Ahora mide lo que de verdad se ve.

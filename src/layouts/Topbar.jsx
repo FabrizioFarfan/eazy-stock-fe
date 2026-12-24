@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom'
+import { EstokyChatButton } from '../components/estoky/EstokyChat'
 import { Menu } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import NotificationBell from '../components/NotificationBell'
@@ -76,6 +77,7 @@ export default function Topbar({ onMenuClick }) {
             {t(ROLE_LABEL[user.role] ?? user.role)}
           </span>
         )}
+        {showBell && <EstokyChatButton />}
         <LangSwitcher compact />
         {showBell && <NotificationBell />}
       </div>

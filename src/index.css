@@ -840,3 +840,7 @@ html.dark .placeholder-gray-300::placeholder { color: #6B7280; }
 /* Barra de botones al pie de una página: pegada al fondo de la zona que se desplaza (no fija sobre la
    pantalla), así nunca tapa la última línea; respeta la franja inferior de los iPhone. */
 .app-bottom-bar { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+
+/* Chat con Estoky: el panel mide lo visible en el celular y el pie respeta la franja inferior del iPhone. */
+.estoky-chat-panel { height: 100vh; height: 100dvh; }
+.estoky-chat-form { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
