@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { micDevice, micSteps, micErrorKind, isHold } from './micHelp.js'
+import { micDevice, micSteps, micErrorKind, isHold, micModalFor } from './micHelp.js'
 
 test('micDevice reconoce iPhone, iPad moderno, Android y PC', () => {
   assert.equal(micDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1'), 'ios')
@@ -25,4 +25,11 @@ test('micErrorKind separa bloqueo, servicio apagado y silencio', () => {
   assert.equal(micErrorKind('network'), 'unsupported')
   assert.equal(isHold(1000, 1200), false)
   assert.equal(isHold(1000, 1900), true)
+})
+
+test('micModalFor: en Brave cualquier fallo es «este navegador no puede oírte»', () => {
+  assert.equal(micModalFor('blocked', true), 'unsupported')
+  assert.equal(micModalFor('service', true), 'unsupported')
+  assert.equal(micModalFor('blocked', false), 'blocked')
+  assert.equal(micModalFor('silence', true), null)
 })

@@ -1,6 +1,7 @@
 /** Chat con Estoky (24-dic-2026). */
 export default {
   en: {
+    "Brave trae apagado el servicio que convierte tu voz en texto, así que aquí el micrófono no puede funcionar. No es un problema de permisos.": "Brave ships with the service that turns your voice into text switched off, so the microphone cannot work here. It is not a permissions problem.",
     "Este navegador no puede oírte": "This browser cannot hear you",
     "Este navegador tiene el micrófono, pero no el servicio que convierte tu voz en texto. Pasa en algunos navegadores, como Brave, Opera o Firefox.": "This browser has the microphone, but not the service that turns your voice into text. It happens in some browsers, such as Brave, Opera or Firefox.",
     "Abre Eazy Stock en Chrome, Edge o Safari y el micrófono funciona.": "Open Eazy Stock in Chrome, Edge or Safari and the microphone works.",
@@ -90,6 +91,7 @@ export default {
     "Enviar": "Send",
   },
   it: {
+    "Brave trae apagado el servicio que convierte tu voz en texto, así que aquí el micrófono no puede funcionar. No es un problema de permisos.": "Brave ha disattivato il servizio che trasforma la voce in testo, quindi qui il microfono non può funzionare. Non è un problema di autorizzazioni.",
     "Este navegador no puede oírte": "Questo browser non può sentirti",
     "Este navegador tiene el micrófono, pero no el servicio que convierte tu voz en texto. Pasa en algunos navegadores, como Brave, Opera o Firefox.": "Questo browser ha il microfono, ma non il servizio che trasforma la voce in testo. Succede in alcuni browser, come Brave, Opera o Firefox.",
     "Abre Eazy Stock en Chrome, Edge o Safari y el micrófono funciona.": "Apri Eazy Stock in Chrome, Edge o Safari e il microfono funziona.",

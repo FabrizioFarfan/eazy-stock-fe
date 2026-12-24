@@ -13,7 +13,9 @@ import { suppliersApi } from '../../services/endpoints/suppliers'
 import { getErrorCode, getErrorMessage } from '../../utils/handleApiError'
 import { formatPrice } from '../../utils/formatMoney'
 import { useT, dateLocale } from '../../i18n'
-import { micDevice, micSteps, micErrorKind, isHold } from '../../utils/micHelp'
+import { micDevice, micSteps, micErrorKind, isHold, micModalFor } from '../../utils/micHelp'
+
+const isBrave = () => typeof navigator !== 'undefined' && !!navigator.brave
 
 const MIC_ASKED_KEY = 'eazystock_estoky_mic_asked'
 
@@ -162,7 +164,8 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
     let failed = false
     rec.onerror = (e) => {
       const kind = micErrorKind(e?.error)
-      if (kind === 'blocked' || kind === 'service' || kind === 'unsupported') { failed = true; discardRef.current = true; setMicModal(kind) }
+      const modal = micModalFor(kind, isBrave())
+      if (modal) { failed = true; discardRef.current = true; setMicModal(modal) }
       else if (kind === 'silence') { failed = true; toast.info(t('No te escuché. Toca el micrófono y habla.')) }
     }
     rec.onend = () => {
@@ -385,7 +388,7 @@ function MicModal({ t, kind, onClose, onGo }) {
               </>
             ) : kind === 'unsupported' ? (
               <>
-                <p className="mt-2 text-sm text-gray-700">{t('Este navegador tiene el micrófono, pero no el servicio que convierte tu voz en texto. Pasa en algunos navegadores, como Brave, Opera o Firefox.')}</p>
+                <p className="mt-2 text-sm text-gray-700">{isBrave() ? t('Brave trae apagado el servicio que convierte tu voz en texto, así que aquí el micrófono no puede funcionar. No es un problema de permisos.') : t('Este navegador tiene el micrófono, pero no el servicio que convierte tu voz en texto. Pasa en algunos navegadores, como Brave, Opera o Firefox.')}</p>
                 <p className="mt-2 text-sm font-semibold text-gray-900">{t('Abre Eazy Stock en Chrome, Edge o Safari y el micrófono funciona.')}</p>
                 <p className="mt-3 text-xs text-gray-500">{t('Mientras tanto puedes escribirle a Estoky igual.')}</p>
               </>

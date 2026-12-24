@@ -3,6 +3,10 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.68.1 — 2026-12-24 (micrófono de Estoky en Brave)
+
+- En **Brave** el micrófono no puede funcionar (trae apagado el servicio de voz a texto): ahora lo dice claro y recomienda Chrome, Edge o Safari, en vez de enseñar pasos de permisos que ahí no arreglan nada.
+
 ## 1.68.0 — 2026-12-24 (micrófono de Estoky: se cortaba solo; permiso explicado; mantener pulsado)
 
 - **Arreglo: el micrófono se apagaba solo al instante** («un clic y se deja»). El chat cortaba la escucha cada vez que la barra de arriba se redibujaba. Ya solo se corta al cerrar el chat.

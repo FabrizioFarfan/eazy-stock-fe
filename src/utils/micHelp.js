@@ -55,3 +55,12 @@ export function micErrorKind(error) {
 /** Pulsación del micrófono: menos de esto es un toque (enciende o apaga); más, «mantener pulsado» (al soltar, envía). */
 export const HOLD_MS = 450
 export const isHold = (downAt, upAt) => upAt - downAt >= HOLD_MS
+
+/**
+ * Qué modal abrir ante un fallo del micrófono. En Brave (Frank, 24-dic-2026) el permiso no es el problema: trae
+ * apagado el servicio que convierte la voz en texto, así que cualquier fallo ahí es «este navegador no puede oírte».
+ */
+export function micModalFor(errorKind, isBrave) {
+  if (!['blocked', 'service', 'unsupported'].includes(errorKind)) return null
+  return isBrave ? 'unsupported' : errorKind
+}
