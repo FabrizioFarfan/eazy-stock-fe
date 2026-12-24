@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Crown, Rocket, FlaskConical, Paintbrush, ClipboardList, CreditCard, Wallet, Smartphone, Mic, Sparkles,
   Building2, Users, ShoppingCart, Activity, CheckCircle2, Check, X, XCircle, Loader2, RefreshCw,
@@ -12,6 +12,10 @@ import { APP_VERSION } from '../utils/version'
 import { filterBusinesses, countByFilter, defaultFilter, newAccounts, kindOf } from '../utils/accountKinds'
 import { KindChip, KindPicker, KindTabs } from '../components/boss/AccountKind'
 import { useAccountKinds } from '../components/boss/accountKindData'
+import PayLine from '../components/boss/PayLine'
+import { useBossSubscriptions } from '../hooks/useSubscription'
+import { STATUS_LABEL } from '../components/subscription/subscriptionUtils'
+import { PLANS } from './landing/plans'
 
 /* ── La ruta (espejo de ROADMAP.md + plan oficial M1–M5 del 17-sep) ──────────
  * status: done · failed (se intentó y no salió: la ruta sigue) · now · next · future
@@ -347,7 +351,7 @@ function RoadmapStrip() {
 
 /* ── Actividad por negocio ───────────────────────────────────────────────── */
 
-function BusinessCard({ biz, serverTs, onPick, busy }) {
+function BusinessCard({ biz, serverTs, onPick, busy, sub }) {
   const t = useT()
   const sale = lastSaleLabel(biz.lastSaleAt, serverTs, t)
   const hot = biz.salesLast7Days > 0
@@ -381,6 +385,16 @@ function BusinessCard({ biz, serverTs, onPick, busy }) {
           {!biz.active && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-500">{t('Inactivo')}</span>}
         </div>
       </div>
+
+      {/* Frank, 24-dic-2026: de un vistazo, el plan y si puso tarjeta y cómo paga (lo mismo que en Suscripciones). */}
+      {sub && (
+        <div className="border-b border-gray-50 bg-gray-50/60 px-4 py-2" data-testid="boss-pay">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-gray-500">
+            {t('Plan')} {PLANS.find((x) => x.key === String(sub.plan ?? '').toLowerCase())?.name ?? sub.plan} · {t(STATUS_LABEL[sub.status] ?? sub.status)}
+          </p>
+          <PayLine row={sub} className="mt-1" />
+        </div>
+      )}
 
       <ul className="flex-1 divide-y divide-gray-50 px-4">
         {biz.users.length === 0 && <li className="py-3 text-xs text-gray-400">{t('Sin usuarios registrados')}</li>}
@@ -421,6 +435,12 @@ function BusinessCard({ biz, serverTs, onPick, busy }) {
 
 export default function BossPage() {
   const t = useT()
+  // Suscripción de cada dueño, para enseñar en su tarjeta si puso tarjeta y cómo paga.
+  const { data: subsData } = useBossSubscriptions()
+  const subByOwner = useMemo(() => {
+    const raw = Array.isArray(subsData) ? subsData : subsData?.content ?? []
+    return Object.fromEntries(raw.map((r) => [r.ownerId, { ...(r.subscription ?? {}) }]))   // (Map es un icono aquí)
+  }, [subsData])
   const { user } = useAuth()
   const kinds = useAccountKinds()
   const { data, isLoading, isError, refetch, isFetching } = kinds.query
@@ -511,7 +531,7 @@ export default function BossPage() {
             ) : (
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {shown.map((biz) => (
-                  <BusinessCard key={biz.id} biz={biz} serverTs={serverTs} onPick={pick} busy={busyId === biz.ownerId} />
+                  <BusinessCard key={biz.id} biz={biz} serverTs={serverTs} onPick={pick} busy={busyId === biz.ownerId} sub={subByOwner[biz.ownerId]} />
                 ))}
               </div>
             )}

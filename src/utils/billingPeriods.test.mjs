@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { periodInfo, money2, optionOf, bestSaving, listOptions, payButton, statusLine, showPayNudge } from './billingPeriods.js'
+import { periodInfo, money2, optionOf, bestSaving, listOptions, payButton, statusLine, showPayNudge, payState } from './billingPeriods.js'
 
 const WILLIAM = { plans: [{ plan: 'PRO', special: true, options: [
   { interval: 'MONTHLY', months: 1, listTotal: 63.9, total: 19.9, perMonth: 19.9, savingsYear: null, special: true },
@@ -72,4 +72,13 @@ test('el aviso del menú solo sale al dueño sin forma de pago', () => {
   assert.equal(showPayNudge({ stripeEnabled: true, status: 'ACTIVE', paidUntil: '2027-01-01' }, 'OWNER'), false)
   assert.equal(showPayNudge({ stripeEnabled: true, status: 'EXPIRED' }, 'OWNER'), false)
   assert.equal(showPayNudge(null, 'OWNER'), false)
+})
+
+test('payState: cómo paga cada cuenta en el panel de plataforma', () => {
+  assert.deepEqual(payState({ status: 'ACTIVE', plan: 'PRO' }), { kind: 'none', period: null, date: null })   // William hoy
+  assert.deepEqual(payState({ status: 'ACTIVE', stripeSubscriptionId: 'sub_1', interval: 'QUARTERLY', paidUntil: '2027-03-15' }), { kind: 'card', period: 'Cada 3 meses', date: '2027-03-15' })
+  assert.deepEqual(payState({ status: 'TRIAL', cardOnFile: true, interval: 'MONTHLY', firstChargeAt: '2027-01-15' }), { kind: 'saved', period: 'Mes a mes', date: '2027-01-15' })
+  assert.deepEqual(payState({ status: 'ACTIVE', paidUntil: '2027-01-31' }), { kind: 'manual', period: null, date: '2027-01-31' })
+  assert.equal(payState({ status: 'CANCELED', stripeSubscriptionId: 'sub_1' }).kind, 'none')
+  assert.equal(payState(null).kind, 'none')
 })

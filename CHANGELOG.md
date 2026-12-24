@@ -3,6 +3,11 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.67.0 — 2026-12-24 (panel de plataforma: quién puso tarjeta y cómo paga)
+
+- **Panel Boss**: cada tarjeta de negocio enseña su plan y estado, si la cuenta tiene tarjeta («Con tarjeta», «Tarjeta guardada», «Paga a mano» o «Sin tarjeta»), el período elegido (mes a mes, cada 3 meses, cada 6 meses, una vez al año), el próximo cobro o hasta cuándo está pagado, y el precio especial si lo tiene.
+- **Suscripciones**: la misma línea en cada cuenta, contadores «Con tarjeta» y «Sin tarjeta» arriba (de las cuentas en prueba, activas o con pago vencido) y un filtro por forma de pago.
+
 ## 1.66.0 — 2026-12-24 (falta tu tarjeta en el Dashboard; mensaje de voz a Estoky)
 
 - **Dashboard del dueño: «Aún no has puesto tu tarjeta»**. Con el plan activo o en prueba y sin forma de pago guardada (ni pago a mano registrado), el dueño lo ve arriba del todo, con el botón «Poner mi tarjeta» que lleva a Ajustes › Mi plan. Desaparece solo al poner la forma de pago. Los vendedores no lo ven.

@@ -8,6 +8,8 @@ import { ReportHeader, ReportHero, BigSearch } from '../../components/reports/Re
 import { BossSwitcher, FlagAvatar, Chip } from '../../components/boss/BossKit'
 import { getErrorMessage } from '../../utils/handleApiError'
 import { couponPayload } from '../../utils/billingFlow'
+import { payState } from '../../utils/billingPeriods'
+import PayLine from '../../components/boss/PayLine'
 import { whatsappDigits } from '../../utils/phone'
 import { CURRENCY, PLANS, fmtMoney } from '../landing/plans'
 import { formatDay, STATUS_TONE, STATUS_LABEL } from '../../components/subscription/subscriptionUtils'
@@ -267,6 +269,7 @@ function Row({ row, onEdit }) {
             <span className="font-semibold text-gray-700">{fmtMoney(row.listPriceMonthly ?? row.priceMonthly, row.currency ?? 'PEN')}/{t('mes')}</span>
             {row.couponId && <span className="ml-1 text-emerald-700">· {t('Cupón')}: {row.couponName || row.couponId}</span>}
           </p>
+          <PayLine row={row} />
           {row.note && <p className="mt-1 truncate text-xs italic text-gray-400">“{row.note}”</p>}
         </div>
       </div>
@@ -309,6 +312,7 @@ export default function SubscriptionsPage() {
   const { data, isLoading, isError, refetch, isFetching } = useBossSubscriptions()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('ALL')
+  const [payFilter, setPayFilter] = useState('ALL')
   const [editTarget, setEditTarget] = useState(null)
 
   // Fila del BE = { ownerId, ownerName, ownerEmail, phone, countryCode, businesses:[{id,name}], createdAt, subscription }.
@@ -325,10 +329,14 @@ export default function SubscriptionsPage() {
   const list = useMemo(() => {
     const s = q.trim().toLowerCase()
     return all.filter((r) => (status === 'ALL' || r.status === status)
+      && (payFilter === 'ALL' || (payFilter === 'CARD' ? ['card', 'saved'].includes(payState(r).kind) : payState(r).kind === payFilter))
       && (!s || r.businessName?.toLowerCase().includes(s) || r.ownerName?.toLowerCase().includes(s) || r.ownerEmail?.toLowerCase().includes(s)))
-  }, [all, q, status])
+  }, [all, q, status, payFilter])
 
   const count = (st) => all.filter((r) => r.status === st).length
+  // Solo cuentas vivas (en prueba, activas o con pago vencido): las que deberían tener forma de pago.
+  const live = all.filter((r) => ['TRIAL', 'ACTIVE', 'PAST_DUE'].includes(r.status))
+  const payCount = (kinds) => live.filter((r) => kinds.includes(payState(r).kind)).length
   const mrr = all.filter((r) => r.status === 'ACTIVE' || r.status === 'PAST_DUE').reduce((acc, r) => acc + (Number(r.priceMonthly) || 0), 0)
   const totalBusinesses = all.reduce((acc, r) => acc + (r.businesses?.length ?? 0), 0)
 
@@ -352,6 +360,8 @@ export default function SubscriptionsPage() {
           [t('Activos'), count('ACTIVE')],
           [t('Pago vencido'), count('PAST_DUE'), count('PAST_DUE') > 0 ? 'text-amber-200' : ''],
           [t('Vencidos'), count('EXPIRED') + count('CANCELED'), count('EXPIRED') + count('CANCELED') > 0 ? 'text-red-200' : ''],
+          [t('Con tarjeta'), payCount(['card', 'saved'])],
+          [t('Sin tarjeta'), payCount(['none']), payCount(['none']) > 0 ? 'text-amber-200' : ''],
         ]} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -363,6 +373,12 @@ export default function SubscriptionsPage() {
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
             <option value="ALL">{t('Todos los estados')}</option>
             {STATUSES.map((s) => <option key={s} value={s}>{t(STATUS_LABEL[s])}</option>)}
+          </select>
+          <select value={payFilter} onChange={(e) => setPayFilter(e.target.value)} data-testid="pay-filter" className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
+            <option value="ALL">{t('Cualquier forma de pago')}</option>
+            <option value="CARD">{t('Con tarjeta')}</option>
+            <option value="manual">{t('Paga a mano')}</option>
+            <option value="none">{t('Sin tarjeta')}</option>
           </select>
         </div>
       </div>

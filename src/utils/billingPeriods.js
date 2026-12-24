@@ -124,3 +124,21 @@ export function showPayNudge(sub, role) {
   if (sub.status === 'ACTIVE' && sub.paidUntil) return false   // ya pagó a mano (transferencia)
   return sub.status === 'TRIAL' || sub.status === 'ACTIVE'
 }
+
+/**
+ * Panel de plataforma (Frank, 24-dic-2026: «no veo si William puso o no su tarjeta, si paga mensual o cada 3 meses»).
+ * Cómo paga una cuenta, sacado de su suscripción:
+ *  - 'card':   suscripción de Stripe viva → tarjeta puesta y cobro automático; `date` = próximo cobro.
+ *  - 'saved':  tarjeta guardada durante la prueba; `date` = primer cobro.
+ *  - 'manual': sin tarjeta, pero con un pago anotado a mano; `date` = pagado hasta.
+ *  - 'none':   sin tarjeta y sin ningún pago.
+ * `period` = nombre del período elegido (null si aún no eligió).
+ */
+export function payState(sub) {
+  if (!sub) return { kind: 'none', period: null, date: null }
+  const period = sub.interval ? periodInfo(sub.interval).name : null
+  if (sub.stripeSubscriptionId && sub.status !== 'CANCELED') return { kind: 'card', period, date: sub.paidUntil ?? null }
+  if (sub.cardOnFile) return { kind: 'saved', period, date: sub.firstChargeAt ?? sub.trialEndsAt ?? null }
+  if (sub.paidUntil) return { kind: 'manual', period, date: sub.paidUntil }
+  return { kind: 'none', period, date: null }
+}
