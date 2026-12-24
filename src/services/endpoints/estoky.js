@@ -9,5 +9,10 @@ import api from '../api'
  */
 export const estokyApi = {
   status: () => api.get('/estoky/status'),
-  ask: (message, history) => api.post('/estoky/chat', { message, history }, { timeout: 90000 }),
+  // `today`: la fecha de quien pregunta (el servidor vive en otra zona horaria) para «hoy», «este mes»…
+  ask: (message, history) => {
+    const d = new Date()
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    return api.post('/estoky/chat', { message, history, today }, { timeout: 90000 })
+  },
 }

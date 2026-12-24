@@ -1,6 +1,13 @@
 /** Chat con Estoky (24-dic-2026). */
 export default {
   en: {
+    "Pregúntale por tu negocio": "Ask about your business",
+    "Estoky también sabe de tus ventas: «¿cuál es mi mejor producto?», «¿cuánto vendí hoy?», «¿cómo va el mes?», «¿qué productos no se mueven?», «¿quién es mi mejor cliente?», «¿quién me debe?», «¿qué vendedor vende más?», «¿cuánto vale mi inventario?». Usa los mismos números de Reportes, así que hace falta el permiso para ver reportes.": "Estoky also knows your sales: “what is my best product?”, “how much did I sell today?”, “how is the month going?”, “which products are not moving?”, “who is my best customer?”, “who owes me?”, “which seller sells the most?”, “how much is my inventory worth?”. It uses the same numbers as Reports, so the permission to view reports is needed.",
+    "Ver más en Reportes": "See more in Reports",
+    "¿Cuál es mi mejor producto?": "What is my best product?",
+    "¿Cuánto vendí hoy?": "How much did I sell today?",
+    "¿Qué productos no se mueven?": "Which products are not moving?",
+    "¿Quién me debe?": "Who owes me?",
     "Brave trae apagado el servicio que convierte tu voz en texto, así que aquí el micrófono no puede funcionar. No es un problema de permisos.": "Brave ships with the service that turns your voice into text switched off, so the microphone cannot work here. It is not a permissions problem.",
     "Este navegador no puede oírte": "This browser cannot hear you",
     "Este navegador tiene el micrófono, pero no el servicio que convierte tu voz en texto. Pasa en algunos navegadores, como Brave, Opera o Firefox.": "This browser has the microphone, but not the service that turns your voice into text. It happens in some browsers, such as Brave, Opera or Firefox.",
@@ -91,6 +98,13 @@ export default {
     "Enviar": "Send",
   },
   it: {
+    "Pregúntale por tu negocio": "Chiedigli della tua attività",
+    "Estoky también sabe de tus ventas: «¿cuál es mi mejor producto?», «¿cuánto vendí hoy?», «¿cómo va el mes?», «¿qué productos no se mueven?», «¿quién es mi mejor cliente?», «¿quién me debe?», «¿qué vendedor vende más?», «¿cuánto vale mi inventario?». Usa los mismos números de Reportes, así que hace falta el permiso para ver reportes.": "Estoky conosce anche le tue vendite: «qual è il mio prodotto migliore?», «quanto ho venduto oggi?», «come va il mese?», «quali prodotti non si muovono?», «chi è il mio miglior cliente?», «chi mi deve soldi?», «quale venditore vende di più?», «quanto vale il mio inventario?». Usa gli stessi numeri dei Report, quindi serve il permesso di vedere i report.",
+    "Ver más en Reportes": "Vedi di più nei Report",
+    "¿Cuál es mi mejor producto?": "Qual è il mio prodotto migliore?",
+    "¿Cuánto vendí hoy?": "Quanto ho venduto oggi?",
+    "¿Qué productos no se mueven?": "Quali prodotti non si muovono?",
+    "¿Quién me debe?": "Chi mi deve soldi?",
     "Brave trae apagado el servicio que convierte tu voz en texto, así que aquí el micrófono no puede funcionar. No es un problema de permisos.": "Brave ha disattivato il servizio che trasforma la voce in testo, quindi qui il microfono non può funzionare. Non è un problema di autorizzazioni.",
     "Este navegador no puede oírte": "Questo browser non può sentirti",
     "Este navegador tiene el micrófono, pero no el servicio que convierte tu voz en texto. Pasa en algunos navegadores, como Brave, Opera o Firefox.": "Questo browser ha il microfono, ma non il servizio che trasforma la voce in testo. Succede in alcuni browser, come Brave, Opera o Firefox.",

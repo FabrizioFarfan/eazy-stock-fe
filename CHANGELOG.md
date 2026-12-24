@@ -3,6 +3,11 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.69.0 — 2026-12-24 (Estoky contesta preguntas del negocio)
+
+- El chat con Estoky ya contesta «¿cuál es mi mejor producto?», «¿cuánto vendí hoy?», «¿qué no se mueve?», «¿quién es mi mejor cliente?», «¿quién me debe?», «¿qué vendedor vende más?»… (API 1.51.0). Botón «Ver más en Reportes» bajo esas respuestas.
+- Ejemplos nuevos al abrir el chat y un paso nuevo en su tutorial. El chat manda la fecha del usuario para que «hoy» sea su hoy.
+
 ## 1.68.1 — 2026-12-24 (micrófono de Estoky en Brave)
 
 - En **Brave** el micrófono no puede funcionar (trae apagado el servicio de voz a texto): ahora lo dice claro y recomienda Chrome, Edge o Safari, en vez de enseñar pasos de permisos que ahí no arreglan nada.

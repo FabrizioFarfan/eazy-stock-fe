@@ -236,7 +236,7 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
     }
   }
 
-  const examples = [t('¿Cuánto tengo del F001?'), t('¿Qué productos están en cero?'), t('Véndeme 2 unidades del F001'), t('Llegaron 10 unidades del F001')]
+  const examples = [t('¿Cuál es mi mejor producto?'), t('¿Cuánto vendí hoy?'), t('¿Cuánto tengo del F001?'), t('¿Qué productos no se mueven?'), t('¿Quién me debe?'), t('Véndeme 2 unidades del F001')]
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={t('Pregúntale a Estoky')}>
@@ -317,9 +317,9 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
                   </div>
                 )}
                 {x.listLink && (
-                  <button type="button" onClick={() => { navigate(`/stock?tab=inventory&${x.listLink === 'OUT' ? 'out' : 'low'}=1`); onClose() }}
+                  <button type="button" data-testid="estoky-link" onClick={() => { navigate(x.listLink === 'REPORTS' ? '/reports' : `/stock?tab=inventory&${x.listLink === 'OUT' ? 'out' : 'low'}=1`); onClose() }}
                     className="flex items-center gap-1.5 self-start rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-gray-50">
-                    {t('Ver la lista completa en Stock')} <ArrowRight size={13} />
+                    {x.listLink === 'REPORTS' ? t('Ver más en Reportes') : t('Ver la lista completa en Stock')} <ArrowRight size={13} />
                   </button>
                 )}
               </div>
