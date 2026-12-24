@@ -236,7 +236,7 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
     }
   }
 
-  const examples = [t('¿Cuál es mi mejor producto?'), t('¿Cuánto vendí hoy?'), t('¿Cuánto tengo del F001?'), t('¿Qué productos no se mueven?'), t('¿Quién me debe?'), t('Véndeme 2 unidades del F001')]
+  const examples = [t('¿Cuál es mi mejor producto?'), t('¿Cuánto vendí hoy?'), t('¿Cuánto tengo del F001?'), t('¿Qué productos no se mueven?'), t('¿En qué producto gano más?'), t('¿Cómo voy contra el mes pasado?'), t('¿Qué está por vencer?'), t('¿Quién me debe?'), t('Véndeme 2 unidades del F001')]
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={t('Pregúntale a Estoky')}>

@@ -3,6 +3,10 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.70.0 — 2026-12-24 (Estoky: ganancia, mejor día, comparar, vencimientos)
+
+- Estoky ya contesta en qué producto se gana más, mejor día y hora, cómo va contra el período anterior y las preguntas de fechas de vencimiento (API 1.52.0). Ejemplos nuevos en el chat y paso «Fechas de vencimiento» en su tutorial.
+
 ## 1.69.0 — 2026-12-24 (Estoky contesta preguntas del negocio)
 
 - El chat con Estoky ya contesta «¿cuál es mi mejor producto?», «¿cuánto vendí hoy?», «¿qué no se mueve?», «¿quién es mi mejor cliente?», «¿quién me debe?», «¿qué vendedor vende más?»… (API 1.51.0). Botón «Ver más en Reportes» bajo esas respuestas.
