@@ -3,6 +3,13 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.68.0 — 2026-12-24 (micrófono de Estoky: se cortaba solo; permiso explicado; mantener pulsado)
+
+- **Arreglo: el micrófono se apagaba solo al instante** («un clic y se deja»). El chat cortaba la escucha cada vez que la barra de arriba se redibujaba. Ya solo se corta al cerrar el chat.
+- **Mantener pulsado**: además del toque (un toque enciende, otro envía), se puede mantener pulsado mientras se habla y soltar para enviar.
+- **Permiso del micrófono con modales propios**: la primera vez, un aviso antes de que pregunte el navegador («toca Permitir»). Si el permiso está bloqueado, un modal con los pasos según el equipo (iPhone, Android o PC) y «Probar de nuevo»; en iPhone avisa también si el Dictado está apagado. Si el navegador no tiene servicio de voz (Brave, Opera, Firefox), lo dice y recomienda Chrome, Edge o Safari.
+- Si la escucha termina sin oír nada, lo dice en vez de apagarse callada.
+
 ## 1.67.0 — 2026-12-24 (panel de plataforma: quién puso tarjeta y cómo paga)
 
 - **Panel Boss**: cada tarjeta de negocio enseña su plan y estado, si la cuenta tiene tarjeta («Con tarjeta», «Tarjeta guardada», «Paga a mano» o «Sin tarjeta»), el período elegido (mes a mes, cada 3 meses, cada 6 meses, una vez al año), el próximo cobro o hasta cuándo está pagado, y el precio especial si lo tiene.

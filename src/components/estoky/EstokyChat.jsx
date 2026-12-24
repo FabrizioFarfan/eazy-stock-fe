@@ -13,6 +13,9 @@ import { suppliersApi } from '../../services/endpoints/suppliers'
 import { getErrorCode, getErrorMessage } from '../../utils/handleApiError'
 import { formatPrice } from '../../utils/formatMoney'
 import { useT, dateLocale } from '../../i18n'
+import { micDevice, micSteps, micErrorKind, isHold } from '../../utils/micHelp'
+
+const MIC_ASKED_KEY = 'eazystock_estoky_mic_asked'
 
 /**
  * El chat con Estoky (Frank, 24-dic-2026): «¿cuánto tengo del F001?». Botón en la barra de arriba; se abre como
@@ -73,11 +76,18 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
     setTutorial(true)
     markTutorialSeen('estoky-chat')
   }, [seenTutorials, markTutorialSeen])
+  // Escape cierra el chat (no con el tutorial abierto). `onClose` llega nuevo en cada dibujo de la barra de arriba:
+  // se lee por referencia para que este efecto NO se rehaga. Antes se rehacía y su limpieza cortaba la escucha del
+  // micrófono a los pocos instantes («un clic y se deja», Frank, 24-dic-2026).
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !tutorialOpen.current) onClose() }
+    const onKey = (e) => { if (e.key === 'Escape' && !tutorialOpen.current) onCloseRef.current() }
     window.addEventListener('keydown', onKey)
-    return () => { window.removeEventListener('keydown', onKey); try { recRef.current?.abort() } catch { /* ya parado */ } }
-  }, [onClose])
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  // El micrófono solo se corta al cerrar el chat.
+  useEffect(() => () => { discardRef.current = true; try { recRef.current?.abort() } catch { /* ya parado */ } }, [])
 
   const send = async (raw) => {
     const message = (raw ?? text).trim()
@@ -106,10 +116,36 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
   const discardRef = useRef(false)
   const sendRef = useRef(null)
   sendRef.current = send
+  // Permiso del micrófono: `micModal` = 'ask' (aviso nuestro antes de que pregunte el navegador, solo la primera
+  // vez), 'blocked' o 'service' (pasos para permitirlo). El navegador es quien concede; nosotros lo explicamos.
+  const [micModal, setMicModal] = useState(null)
   const listen = () => {
     const Rec = speech()
     if (!Rec) return
     if (listening) { try { recRef.current?.stop() } catch { /* ya parado */ } return }
+    let asked = true
+    try { asked = localStorage.getItem(MIC_ASKED_KEY) === '1' } catch { /* sin almacenamiento */ }
+    if (!asked) { setMicModal('ask'); return }
+    startListening()
+  }
+  // Dos formas de usarlo (Frank, 24-dic-2026, en PC): un toque enciende y otro toque envía; o mantener pulsado
+  // mientras hablas y soltar para enviar, como una nota de voz.
+  const pressRef = useRef({ at: 0, started: false })
+  const micDown = (e) => {
+    if (e.button != null && e.button !== 0) return
+    pressRef.current = { at: Date.now(), started: !listening }
+    listen()
+  }
+  const micUp = () => {
+    const press = pressRef.current
+    pressRef.current = { at: 0, started: false }
+    if (press.started && press.at && isHold(press.at, Date.now())) { try { recRef.current?.stop() } catch { /* ya parado */ } }
+  }
+  const startListening = () => {
+    const Rec = speech()
+    if (!Rec) return
+    try { localStorage.setItem(MIC_ASKED_KEY, '1') } catch { /* sin almacenamiento */ }
+    setMicModal(null)
     const rec = new Rec()
     recRef.current = rec
     spokenRef.current = ''
@@ -123,15 +159,19 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
       spokenRef.current = said.slice(0, 500)
       setText(spokenRef.current)
     }
+    let failed = false
     rec.onerror = (e) => {
-      if (e?.error === 'not-allowed' || e?.error === 'service-not-allowed') toast.error(t('Da permiso al micrófono en tu navegador para hablarle a Estoky.'))
-      else if (e?.error === 'no-speech') toast.info(t('No te escuché. Toca el micrófono y habla.'))
+      const kind = micErrorKind(e?.error)
+      if (kind === 'blocked' || kind === 'service' || kind === 'unsupported') { failed = true; discardRef.current = true; setMicModal(kind) }
+      else if (kind === 'silence') { failed = true; toast.info(t('No te escuché. Toca el micrófono y habla.')) }
     }
     rec.onend = () => {
       setListening(false)
       const said = spokenRef.current.trim()
       spokenRef.current = ''
       if (said && !discardRef.current) sendRef.current?.(said)
+      // Se apagó sin oír nada y sin decir por qué: que no parezca que «no hace nada».
+      else if (!said && !failed && !discardRef.current) toast.info(t('No te escuché. Toca el micrófono y habla.'))
     }
     try { rec.start(); setListening(true) } catch { setListening(false) }
   }
@@ -288,8 +328,9 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
 
         <form onSubmit={(e) => { e.preventDefault(); send() }} className="estoky-chat-form flex items-end gap-2 border-t border-gray-100 px-3 pt-3">
           {canListen && (
-            <button type="button" onClick={listen} aria-pressed={listening} disabled={busy || left === 0} data-testid="estoky-mic"
-              title={listening ? t('Terminar y enviar') : t('Mensaje de voz')} aria-label={listening ? t('Terminar y enviar') : t('Mensaje de voz')}
+            <button type="button" onPointerDown={micDown} onPointerUp={micUp} onPointerCancel={micUp} onContextMenu={(e) => e.preventDefault()}
+              onClick={(e) => { if (e.detail === 0) listen() }} style={{ touchAction: 'none' }} aria-pressed={listening} disabled={busy || left === 0} data-testid="estoky-mic"
+              title={listening ? t('Terminar y enviar') : t('Mensaje de voz: toca, o mantén pulsado mientras hablas')} aria-label={listening ? t('Terminar y enviar') : t('Mensaje de voz')}
               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border disabled:opacity-40 ${listening ? 'animate-pulse border-red-300 bg-red-500 text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
               {listening ? <Send size={17} /> : <Mic size={18} />}
             </button>
@@ -309,8 +350,70 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
           </button>
         </form>
       </div>
+      {micModal && <MicModal t={t} kind={micModal} onClose={() => setMicModal(null)} onGo={startListening} />}
       {tutorial && <TutorialModal steps={ESTOKY_STEPS} heading="Cómo usar el chat con Estoky" onClose={() => setTutorial(false)} />}
     </div>,
     document.body,
+  )
+}
+
+/**
+ * Permiso del micrófono. 'ask': antes de la pregunta del navegador, para que no pille por sorpresa (y no se toque
+ * «No permitir» sin querer). 'blocked' / 'service': el permiso está negado; pasos para el equipo de la persona.
+ * En PC es un modal ancho en dos columnas; en el celular, una hoja a todo el ancho.
+ */
+function MicModal({ t, kind, onClose, onGo }) {
+  const device = micDevice(navigator.userAgent, navigator.maxTouchPoints)
+  const ask = kind === 'ask'
+  const steps = ask || kind === 'unsupported' ? [] : micSteps(device, kind)
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" data-testid="mic-modal">
+      <div className={`w-full rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl ${ask ? 'sm:max-w-xl' : 'sm:max-w-3xl'}`}>
+        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:gap-6 sm:p-6">
+          <div className="flex shrink-0 items-center gap-3 sm:w-52 sm:flex-col sm:items-start">
+            <Estoky size={64} mood={ask ? 'hola' : 'lee'} />
+            <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${ask ? 'bg-blue-600' : 'bg-amber-500'} text-white`}><Mic size={20} /></span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-lg font-bold text-gray-900">
+              {ask ? t('Estoky necesita tu micrófono') : kind === 'unsupported' ? t('Este navegador no puede oírte') : kind === 'service' && device === 'ios' ? t('El dictado de tu equipo está apagado') : t('El micrófono está bloqueado')}
+            </h3>
+            {ask ? (
+              <>
+                <p className="mt-2 text-sm text-gray-700">{t('Ahora tu navegador te va a preguntar si dejas usar el micrófono. Toca «Permitir» para poder hablarle a Estoky.')}</p>
+                <p className="mt-2 text-xs text-gray-500">{t('Solo se usa mientras el micrófono del chat está encendido. No se guarda ninguna grabación.')}</p>
+              </>
+            ) : kind === 'unsupported' ? (
+              <>
+                <p className="mt-2 text-sm text-gray-700">{t('Este navegador tiene el micrófono, pero no el servicio que convierte tu voz en texto. Pasa en algunos navegadores, como Brave, Opera o Firefox.')}</p>
+                <p className="mt-2 text-sm font-semibold text-gray-900">{t('Abre Eazy Stock en Chrome, Edge o Safari y el micrófono funciona.')}</p>
+                <p className="mt-3 text-xs text-gray-500">{t('Mientras tanto puedes escribirle a Estoky igual.')}</p>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-sm text-gray-700">{t('Tu navegador no deja usar el micrófono en esta página. Solo tú puedes permitirlo; se hace así:')}</p>
+                <ol className="mt-3 flex flex-col gap-2">
+                  {steps.map((step, i) => (
+                    <li key={step} className="flex gap-2.5 text-sm text-gray-800">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-900 text-xs font-bold text-white">{i + 1}</span>
+                      <span>{t(step)}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-3 text-xs text-gray-500">{t('Mientras tanto puedes escribirle a Estoky igual.')}</p>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="estoky-chat-form flex flex-col-reverse gap-2 border-t border-gray-100 px-5 pt-4 sm:flex-row sm:justify-end sm:px-6">
+          <button type="button" onClick={onClose} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            {ask ? t('Ahora no') : t('Cerrar')}
+          </button>
+          <button type="button" onClick={onGo} data-testid="mic-modal-go" className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700">
+            {ask ? t('Continuar') : t('Probar de nuevo')}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
