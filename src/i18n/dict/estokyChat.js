@@ -1,6 +1,15 @@
 /** Chat con Estoky (24-dic-2026). */
 export default {
   en: {
+    "Da permiso al micrófono en tu navegador para hablarle a Estoky.": "Allow the microphone in your browser to talk to Estoky.",
+    "No te escuché. Toca el micrófono y habla.": "I did not hear you. Tap the microphone and speak.",
+    "Terminar y enviar": "Finish and send",
+    "Mensaje de voz": "Voice message",
+    "Descartar": "Discard",
+    "Te escucho… al terminar se envía solo": "Listening… it sends itself when you finish",
+    "Escribe o toca el micrófono": "Type or tap the microphone",
+    "Sigue la conversación o mándale un mensaje de voz": "Keep the conversation going, or send a voice message",
+    "Recuerda de qué venían hablando: después de preguntar por un martillo puedes escribir «¿y el de goma?». Con el micrófono le mandas un mensaje de voz: tocas, hablas y al terminar se envía solo (en los navegadores que lo permiten, como Chrome o Safari).": "It remembers what you were talking about: after asking about a hammer you can write “and the rubber one?”. With the microphone you send a voice message: tap, speak, and it sends itself when you finish (in browsers that allow it, such as Chrome or Safari).",
     "Prepara una venta": "Prepare a sale",
     "Escribe o dicta «véndeme 3 martillos y 2 focos de 20W». Estoky busca los productos y te deja la venta preparada; con «Abrir la venta para cobrar» pasa a Nueva venta con todo en el carrito. Ahí eliges cómo pagó el cliente y confirmas. Si hay varios productos parecidos, te pregunta cuál es.": "Type or dictate “sell 3 hammers and 2 20W bulbs”. Estoky finds the products and leaves the sale prepared; “Open the sale to charge” takes it to New sale with everything in the cart. There you choose how the customer paid and confirm. If several products look alike, it asks which one.",
     "Prepara una compra": "Prepare a purchase",
@@ -54,6 +63,15 @@ export default {
     "Enviar": "Send",
   },
   it: {
+    "Da permiso al micrófono en tu navegador para hablarle a Estoky.": "Consenti il microfono nel browser per parlare con Estoky.",
+    "No te escuché. Toca el micrófono y habla.": "Non ti ho sentito. Tocca il microfono e parla.",
+    "Terminar y enviar": "Termina e invia",
+    "Mensaje de voz": "Messaggio vocale",
+    "Descartar": "Scarta",
+    "Te escucho… al terminar se envía solo": "Ti ascolto… al termine si invia da solo",
+    "Escribe o toca el micrófono": "Scrivi o tocca il microfono",
+    "Sigue la conversación o mándale un mensaje de voz": "Continua la conversazione o manda un messaggio vocale",
+    "Recuerda de qué venían hablando: después de preguntar por un martillo puedes escribir «¿y el de goma?». Con el micrófono le mandas un mensaje de voz: tocas, hablas y al terminar se envía solo (en los navegadores que lo permiten, como Chrome o Safari).": "Ricorda di cosa stavate parlando: dopo aver chiesto di un martello puoi scrivere «e quello di gomma?». Con il microfono mandi un messaggio vocale: tocchi, parli e al termine si invia da solo (nei browser che lo permettono, come Chrome o Safari).",
     "Prepara una venta": "Prepara una vendita",
     "Escribe o dicta «véndeme 3 martillos y 2 focos de 20W». Estoky busca los productos y te deja la venta preparada; con «Abrir la venta para cobrar» pasa a Nueva venta con todo en el carrito. Ahí eliges cómo pagó el cliente y confirmas. Si hay varios productos parecidos, te pregunta cuál es.": "Scrivi o detta «vendimi 3 martelli e 2 lampadine da 20W». Estoky cerca i prodotti e ti lascia la vendita preparata; con «Apri la vendita per incassare» passa a Nuova vendita con tutto nel carrello. Lì scegli come ha pagato il cliente e confermi. Se ci sono prodotti simili, ti chiede quale.",
     "Prepara una compra": "Prepara un acquisto",

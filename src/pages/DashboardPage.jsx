@@ -5,7 +5,7 @@ import {
   ShoppingCart, TrendingUp, ArrowUpDown,
   AlertTriangle, CheckCircle2,
   FileText, ArrowRight, CalendarClock, UserX, UserRound, TrendingDown,
-  CalendarDays, PackagePlus, BarChart3, ArrowDownToLine, SlidersHorizontal, Undo2, Zap, Upload,
+  CalendarDays, PackagePlus, BarChart3, ArrowDownToLine, SlidersHorizontal, Undo2, Zap, Upload, CreditCard,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useDailySummary, useReportsLowStock, useReportsExpiring, useCustomerRanking, useInactiveCustomers, useSalesBalance } from '../hooks/useReports'
@@ -19,6 +19,8 @@ import HelpDrawer from '../components/common/HelpDrawer'
 import CashFloatCard from '../components/dashboard/CashFloatCard'
 import { localISODate } from '../utils/formatDate'
 import { useT, dateLocale } from '../i18n'
+import { useSubscription } from '../hooks/useSubscription'
+import { showPayNudge } from '../utils/billingPeriods'
 
 function todayStr() {
   return localISODate()
@@ -519,6 +521,29 @@ function CatalogBanner({ onDone }) {
   )
 }
 
+/**
+ * Frank, 24-dic-2026: William estaba en Pro sin tarjeta y solo se veía en Ajustes › Mi plan. El dueño lo ve aquí,
+ * arriba del todo, hasta que pone su forma de pago (o paga a mano). Misma regla que `showPayNudge`.
+ */
+function PaymentMissingCard() {
+  const t = useT()
+  const { data: sub } = useSubscription()
+  if (!showPayNudge(sub, 'OWNER')) return null
+  return (
+    <Link to="/settings#plan" data-testid="payment-missing"
+      className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 transition-colors hover:bg-amber-100 sm:flex-row sm:items-center sm:gap-4">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white"><CreditCard size={22} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-amber-950">{t('Aún no has puesto tu tarjeta')}</span>
+        <span className="block text-sm text-amber-900">{t('Tu plan está activo, pero falta tu forma de pago. Ponla ahora y eliges si pagas mes a mes o por más tiempo.')}</span>
+      </span>
+      <span className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-bold text-white">
+        {t('Poner mi tarjeta')} <ArrowRight size={16} />
+      </span>
+    </Link>
+  )
+}
+
 function OwnerDashboard({ name, businessId }) {
   const t = useT()
   const navigate    = useNavigate()
@@ -552,6 +577,8 @@ function OwnerDashboard({ name, businessId }) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader name={name} />
+
+      <PaymentMissingCard />
 
       {noCatalog && <CatalogBanner onDone={() => { markCatalogDone(businessId); setDismissed(true) }} />}
 

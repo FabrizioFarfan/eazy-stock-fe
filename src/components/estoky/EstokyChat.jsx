@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ArrowRight, HelpCircle, Loader2, Mic, PackagePlus, Send, ShoppingCart, Square, X } from 'lucide-react'
+import { ArrowRight, HelpCircle, Loader2, Mic, PackagePlus, Send, ShoppingCart, X } from 'lucide-react'
 import Estoky from '../ui/Estoky'
 import TutorialModal from '../tutorial/TutorialModal'
 import { ESTOKY_STEPS } from '../tutorial/guides'
@@ -12,7 +12,7 @@ import { productsApi } from '../../services/endpoints/products'
 import { suppliersApi } from '../../services/endpoints/suppliers'
 import { getErrorCode, getErrorMessage } from '../../utils/handleApiError'
 import { formatPrice } from '../../utils/formatMoney'
-import { useT } from '../../i18n'
+import { useT, dateLocale } from '../../i18n'
 
 /**
  * El chat con Estoky (Frank, 24-dic-2026): «¿cuánto tengo del F001?». Botón en la barra de arriba; se abre como
@@ -82,7 +82,6 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
   const send = async (raw) => {
     const message = (raw ?? text).trim()
     if (!message || busy) return
-    try { recRef.current?.stop() } catch { /* ya parado */ }
     const history = turns.filter((x) => !x.error).slice(-6).map((x) => ({ role: x.role, text: x.text.slice(0, 1200) }))
     setTurns((prev) => [...prev, { role: 'user', text: message }])
     setText('')
@@ -101,18 +100,46 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
     }
   }
 
+  // Mensaje de voz (Frank, 24-dic-2026): tocas el micrófono, hablas y al terminar se envía solo, como una nota de
+  // voz. Lo que se oye se va escribiendo en la caja. Tocar de nuevo = terminar y enviar; la X = descartar.
+  const spokenRef = useRef('')
+  const discardRef = useRef(false)
+  const sendRef = useRef(null)
+  sendRef.current = send
   const listen = () => {
     const Rec = speech()
     if (!Rec) return
-    if (listening) { try { recRef.current?.stop() } catch { /* ya parado */ } setListening(false); return }
+    if (listening) { try { recRef.current?.stop() } catch { /* ya parado */ } return }
     const rec = new Rec()
     recRef.current = rec
-    rec.lang = document.documentElement.lang || navigator.language || 'es-PE'
+    spokenRef.current = ''
+    discardRef.current = false
+    rec.lang = dateLocale() || navigator.language || 'es-PE'
     rec.interimResults = true
-    rec.onresult = (e) => { let s = ''; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; setText(s.slice(0, 500)) }
-    rec.onerror = () => setListening(false)
-    rec.onend = () => setListening(false)
+    rec.continuous = false
+    rec.onresult = (e) => {
+      let said = ''
+      for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript
+      spokenRef.current = said.slice(0, 500)
+      setText(spokenRef.current)
+    }
+    rec.onerror = (e) => {
+      if (e?.error === 'not-allowed' || e?.error === 'service-not-allowed') toast.error(t('Da permiso al micrófono en tu navegador para hablarle a Estoky.'))
+      else if (e?.error === 'no-speech') toast.info(t('No te escuché. Toca el micrófono y habla.'))
+    }
+    rec.onend = () => {
+      setListening(false)
+      const said = spokenRef.current.trim()
+      spokenRef.current = ''
+      if (said && !discardRef.current) sendRef.current?.(said)
+    }
     try { rec.start(); setListening(true) } catch { setListening(false) }
+  }
+  const discardVoice = () => {
+    discardRef.current = true
+    try { recRef.current?.abort() } catch { /* ya parado */ }
+    setListening(false)
+    setText('')
   }
 
   // «Venta preparada»: los renglones viajan a «Nueva venta», que los mete en el carrito. Ahí se revisa y se cobra.
@@ -261,13 +288,20 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
 
         <form onSubmit={(e) => { e.preventDefault(); send() }} className="estoky-chat-form flex items-end gap-2 border-t border-gray-100 px-3 pt-3">
           {canListen && (
-            <button type="button" onClick={listen} aria-pressed={listening} title={listening ? t('Parar') : t('Hablar')}
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${listening ? 'border-red-300 bg-red-50 text-red-600' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
-              {listening ? <Square size={16} /> : <Mic size={18} />}
+            <button type="button" onClick={listen} aria-pressed={listening} disabled={busy || left === 0} data-testid="estoky-mic"
+              title={listening ? t('Terminar y enviar') : t('Mensaje de voz')} aria-label={listening ? t('Terminar y enviar') : t('Mensaje de voz')}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border disabled:opacity-40 ${listening ? 'animate-pulse border-red-300 bg-red-500 text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+              {listening ? <Send size={17} /> : <Mic size={18} />}
+            </button>
+          )}
+          {listening && (
+            <button type="button" onClick={discardVoice} title={t('Descartar')} aria-label={t('Descartar')} data-testid="estoky-mic-discard"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50">
+              <X size={17} />
             </button>
           )}
           <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} disabled={left === 0}
-            placeholder={left === 0 ? t('Mañana tienes más preguntas') : listening ? t('Te escucho…') : t('Escribe tu pregunta')} data-testid="estoky-input"
+            placeholder={left === 0 ? t('Mañana tienes más preguntas') : listening ? t('Te escucho… al terminar se envía solo') : t('Escribe o toca el micrófono')} data-testid="estoky-input"
             className="h-11 min-w-0 flex-1 rounded-xl border border-gray-200 px-3 text-sm outline-none focus:border-blue-500" />
           <button type="submit" disabled={!text.trim() || busy || left === 0} data-testid="estoky-send" aria-label={t('Enviar')}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40">

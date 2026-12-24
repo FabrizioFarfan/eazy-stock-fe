@@ -3,6 +3,11 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.66.0 — 2026-12-24 (falta tu tarjeta en el Dashboard; mensaje de voz a Estoky)
+
+- **Dashboard del dueño: «Aún no has puesto tu tarjeta»**. Con el plan activo o en prueba y sin forma de pago guardada (ni pago a mano registrado), el dueño lo ve arriba del todo, con el botón «Poner mi tarjeta» que lleva a Ajustes › Mi plan. Desaparece solo al poner la forma de pago. Los vendedores no lo ven.
+- **Mensaje de voz a Estoky**: tocas el micrófono, hablas y al terminar se envía solo; lo que se oye se va escribiendo. Tocar de nuevo termina y envía; la X lo descarta. Avisa si falta el permiso del micrófono. (Usa el reconocimiento de voz del navegador: Chrome, Edge, Safari.)
+
 ## 1.65.0 — 2026-12-24 (Estoky: tutorial, ventas y compras preparadas)
 
 - **Botón «Tutorial» dentro del chat** y su tutorial de 8 pasos (qué es, qué se le puede pedir, que nada se registra sin confirmar). Sale solo la primera vez que alguien abre el chat y queda también en Ajustes › Ayuda.
