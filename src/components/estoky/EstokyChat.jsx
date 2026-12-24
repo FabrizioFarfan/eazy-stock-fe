@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Loader2, Mic, Send, Square, X } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import { ArrowRight, HelpCircle, Loader2, Mic, PackagePlus, Send, ShoppingCart, Square, X } from 'lucide-react'
 import Estoky from '../ui/Estoky'
+import TutorialModal from '../tutorial/TutorialModal'
+import { ESTOKY_STEPS } from '../tutorial/guides'
+import { useAuth } from '../../context/AuthContext'
 import { estokyApi } from '../../services/endpoints/estoky'
+import { productsApi } from '../../services/endpoints/products'
+import { suppliersApi } from '../../services/endpoints/suppliers'
 import { getErrorCode, getErrorMessage } from '../../utils/handleApiError'
 import { formatPrice } from '../../utils/formatMoney'
 import { useT } from '../../i18n'
@@ -44,6 +51,13 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
+  const [tutorial, setTutorial] = useState(false)
+  const { user, seenTutorials, markTutorialSeen } = useAuth()
+  const navigate = useNavigate()
+  const [opening, setOpening] = useState(false)
+  const tutorialRef = useRef(false)
+  const tutorialOpen = useRef(false)
+  tutorialOpen.current = tutorial
   const endRef = useRef(null)
   const inputRef = useRef(null)
   const recRef = useRef(null)
@@ -52,8 +66,15 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [turns, busy])
   useEffect(() => { inputRef.current?.focus() }, [])
+  // La primera vez que alguien abre el chat, el tutorial sale solo (se recuerda por usuario).
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    if (tutorialRef.current || !seenTutorials || seenTutorials.has('estoky-chat')) return
+    tutorialRef.current = true
+    setTutorial(true)
+    markTutorialSeen('estoky-chat')
+  }, [seenTutorials, markTutorialSeen])
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape' && !tutorialOpen.current) onClose() }
     window.addEventListener('keydown', onKey)
     return () => { window.removeEventListener('keydown', onKey); try { recRef.current?.abort() } catch { /* ya parado */ } }
   }, [onClose])
@@ -68,7 +89,7 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
     setBusy(true)
     try {
       const r = (await estokyApi.ask(message, history)).data.data
-      setTurns((prev) => [...prev, { role: 'estoky', text: r.answer, products: r.products ?? [] }])
+      setTurns((prev) => [...prev, { role: 'estoky', text: r.answer, products: r.products ?? [], action: r.action ?? null, listLink: r.listLink ?? null }])
       setStatus((s) => ({ ...s, remaining: r.remaining, limitMax: r.limitMax }))
     } catch (e) {
       const limit = getErrorCode(e) === 'ESTOKY_CHAT_LIMIT'
@@ -94,7 +115,58 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
     try { rec.start(); setListening(true) } catch { setListening(false) }
   }
 
-  const examples = [t('¿Cuánto tengo del F001?'), t('¿Me queda cinta teflón?'), t('¿Qué se está acabando?')]
+  // «Venta preparada»: los renglones viajan a «Nueva venta», que los mete en el carrito. Ahí se revisa y se cobra.
+  const openSale = (action) => {
+    navigate('/sales/new', { state: { estokyCart: action.lines.map((l) => ({ productId: l.productId, quantity: l.quantity, price: l.price })), estokyNonce: Date.now() } })
+    onClose()
+  }
+
+  // «Compra preparada»: se deja como borrador de la recepción (el mismo que guarda la pantalla) y se abre. Si ya había
+  // un borrador a medias, se le añaden los renglones nuevos en vez de pisarlo.
+  const openPurchase = async (action) => {
+    if (opening) return
+    setOpening(true)
+    try {
+      const got = await Promise.allSettled(action.lines.map((l) => productsApi.getById(l.productId).then((r) => ({ product: r.data.data, line: l }))))
+      const lines = got.filter((r) => r.status === 'fulfilled' && r.value.product).map((r) => r.value)
+      if (lines.length === 0) { toast.error(t('No se pudo preparar la recepción. Inténtalo de nuevo.')); return }
+      let supplier = null
+      if (action.supplierName) {
+        try {
+          const found = (await suppliersApi.getAll({ search: action.supplierName, page: 0, size: 2 })).data.data?.content ?? []
+          if (found.length === 1) supplier = found[0]
+        } catch { /* sin proveedor: se elige en la recepción */ }
+      }
+      // Sin proveedor dicho: si todos los productos son del mismo proveedor, es ése (se puede cambiar en la recepción).
+      if (!supplier) {
+        const ids = [...new Set(lines.map(({ product }) => product.supplierId).filter(Boolean))]
+        if (ids.length === 1 && lines.every(({ product }) => product.supplierId === ids[0])) {
+          try { supplier = (await suppliersApi.getById(ids[0])).data.data } catch { /* se elige en la recepción */ }
+        }
+      }
+      const simple = user?.role === 'EMPLOYEE'
+      const key = `eazystock_receipt${simple ? '_simple' : ''}_draft_${user?.businessId ?? 'global'}`
+      let draft = null
+      try { draft = JSON.parse(localStorage.getItem(key)) } catch { draft = null }
+      const items = Array.isArray(draft?.items) ? [...draft.items] : []
+      const have = new Set(items.map((i) => i.product?.id))
+      for (const { product, line } of lines) {
+        if (have.has(product.id)) continue
+        const unitCost = line.price != null && Number(line.price) > 0 ? Number(line.price) : Number(product.purchasePrice ?? 0)
+        items.push({ product, quantity: Number(line.quantity) > 0 ? Number(line.quantity) : 1, unitCost, reads: [] })
+      }
+      localStorage.setItem(key, JSON.stringify({
+        paymentMode: 'CASH', totalAmount: null, totalTouched: false, referenceDocument: '', notes: '',
+        ...(draft ?? {}), supplier: draft?.supplier ?? supplier, items,
+      }))
+      navigate('/stock?receive=1')
+      onClose()
+    } finally {
+      setOpening(false)
+    }
+  }
+
+  const examples = [t('¿Cuánto tengo del F001?'), t('¿Qué productos están en cero?'), t('Véndeme 2 unidades del F001'), t('Llegaron 10 unidades del F001')]
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={t('Pregúntale a Estoky')}>
@@ -106,14 +178,18 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
             <h2 className="text-sm font-bold text-gray-900">Estoky</h2>
             <p className="truncate text-xs text-gray-500">{t('Te quedan {n} preguntas hoy', { n: left })}</p>
           </div>
+          <button type="button" onClick={() => setTutorial(true)} data-testid="estoky-tutorial"
+            className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100">
+            <HelpCircle size={14} /> {t('Tutorial')}
+          </button>
           <button type="button" onClick={onClose} className="rounded-xl p-2 text-gray-500 hover:bg-gray-100" aria-label={t('Cerrar')}><X size={18} /></button>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4" aria-live="polite">
           {turns.length === 0 && (
             <div className="flex flex-col gap-3">
-              <p className="text-sm text-gray-700">{t('Pregúntame por un producto con su código o su nombre y te digo cuánto tienes. También te digo qué se está acabando.')}</p>
-              <p className="text-xs text-gray-400">{t('Solo miro tu inventario: no cambio nada.')}</p>
+              <p className="text-sm text-gray-700">{t('Pregúntame por un producto con su código o su nombre y te digo cuánto tienes. También te digo qué se está acabando o está en cero, y te dejo preparada una venta o una compra para que solo la confirmes.')}</p>
+              <p className="text-xs text-gray-400">{t('Yo preparo y tú confirmas: nada se registra sin tu visto bueno.')}</p>
               <div className="flex flex-wrap gap-2">
                 {examples.map((x) => (
                   <button key={x} type="button" onClick={() => send(x)} disabled={left === 0}
@@ -144,6 +220,38 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
                     ))}
                   </ul>
                 )}
+                {x.action && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3" data-testid="estoky-action">
+                    <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-800">
+                      {x.action.kind === 'SALE' ? <ShoppingCart size={14} /> : <PackagePlus size={14} />}
+                      {x.action.kind === 'SALE' ? t('Venta preparada') : t('Compra preparada')}
+                      {x.action.supplierName ? <span className="truncate font-semibold normal-case tracking-normal"> · {x.action.supplierName}</span> : null}
+                    </p>
+                    <ul className="mt-2 flex flex-col gap-1">
+                      {x.action.lines.map((l) => (
+                        <li key={l.productId} className="flex items-baseline justify-between gap-3 text-sm text-gray-900">
+                          <span className="min-w-0 truncate"><b>{qty(l.quantity)}</b> × {l.name} <span className="text-xs text-gray-500">{l.sku}</span></span>
+                          {x.action.kind === 'SALE'
+                            ? <span className="shrink-0 text-xs text-gray-600">{formatPrice(Number(l.price ?? l.salePrice ?? 0) * Number(l.quantity))}</span>
+                            : (l.price != null ? <span className="shrink-0 text-xs text-gray-600">{formatPrice(Number(l.price))}</span> : null)}
+                        </li>
+                      ))}
+                    </ul>
+                    {x.action.unresolved > 0 && <p className="mt-2 text-xs text-amber-800">{t('Falta aclarar {n} producto(s): contéstale a Estoky o añádelos tú en la pantalla.', { n: x.action.unresolved })}</p>}
+                    <button type="button" disabled={opening} data-testid="estoky-action-open"
+                      onClick={() => (x.action.kind === 'SALE' ? openSale(x.action) : openPurchase(x.action))}
+                      className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
+                      {x.action.kind === 'SALE' ? t('Abrir la venta para cobrar') : t('Abrir la recepción para registrar')} <ArrowRight size={15} />
+                    </button>
+                    <p className="mt-1.5 text-center text-[11px] text-emerald-900/70">{t('Todavía no está registrada: se confirma en la pantalla que se abre.')}</p>
+                  </div>
+                )}
+                {x.listLink && (
+                  <button type="button" onClick={() => { navigate(`/stock?tab=inventory&${x.listLink === 'OUT' ? 'out' : 'low'}=1`); onClose() }}
+                    className="flex items-center gap-1.5 self-start rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-gray-50">
+                    {t('Ver la lista completa en Stock')} <ArrowRight size={13} />
+                  </button>
+                )}
               </div>
             ))}
             {busy && <div className="flex items-center gap-2 self-start rounded-2xl bg-gray-100 px-3.5 py-2 text-sm text-gray-500"><Loader2 size={14} className="animate-spin" /> {t('Estoky está mirando…')}</div>}
@@ -167,6 +275,7 @@ function EstokyChatPanel({ t, status, setStatus, turns, setTurns, onClose }) {
           </button>
         </form>
       </div>
+      {tutorial && <TutorialModal steps={ESTOKY_STEPS} heading="Cómo usar el chat con Estoky" onClose={() => setTutorial(false)} />}
     </div>,
     document.body,
   )

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { PackagePlus, SlidersHorizontal, ArrowUpDown, ArrowRight, AlertTriangle, PackageX, Truck, Camera } from 'lucide-react'
@@ -175,6 +175,17 @@ export default function StockPage() {
   const [modal, setModal]               = useState(null) // null | 'ADJUSTMENT'
   const [showReceiptModal, setShowReceiptModal] = useState(false)
   const [showSimpleModal, setShowSimpleModal]   = useState(false)
+  // Desde el chat con Estoky («compra preparada»): ?receive=1 abre la recepción con el borrador que dejó.
+  useEffect(() => {
+    if (searchParams.get('receive') !== '1') return
+    /* eslint-disable react-hooks/set-state-in-effect -- se abre una vez, al llegar con ?receive=1 */
+    if (isManager) setShowReceiptModal(true)
+    else if (canNoteArrival) setShowSimpleModal(true)
+    /* eslint-enable react-hooks/set-state-in-effect */
+    const next = new URLSearchParams(searchParams); next.delete('receive')
+    setSearchParams(next, { replace: true })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
 
   return (
     <div className="flex flex-col gap-5">

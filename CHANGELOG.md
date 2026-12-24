@@ -3,6 +3,13 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.65.0 — 2026-12-24 (Estoky: tutorial, ventas y compras preparadas)
+
+- **Botón «Tutorial» dentro del chat** y su tutorial de 8 pasos (qué es, qué se le puede pedir, que nada se registra sin confirmar). Sale solo la primera vez que alguien abre el chat y queda también en Ajustes › Ayuda.
+- **Venta preparada**: «véndeme 3 F1523 y un martillo» → tarjeta con los renglones y «Abrir la venta para cobrar», que pasa a Nueva venta con todo en el carrito (sin tocar lo que ya había).
+- **Compra preparada**: «llegaron 20 focos a 3.50» → «Abrir la recepción para registrar» abre la recepción de mercadería con productos, cantidades y costo; el proveedor es el que se dijo o, si todos los productos comparten uno, ése.
+- Las listas de «en cero» y «se está acabando» traen un enlace a la lista completa en Stock.
+
 ## 1.64.0 — 2026-12-24 (chat con Estoky)
 
 - **«Pregúntale a Estoky»** en la barra de arriba (dueño y vendedores): se abre un panel a la derecha (pantalla completa en el celular) para preguntar por el stock con el código o el nombre del producto, o qué se está acabando. Contesta en texto y enseña los productos con su stock. Se puede dictar con el micrófono donde el navegador lo permite. Muestra cuántas preguntas quedan hoy. Sólo consulta: no cambia nada.

@@ -3,6 +3,7 @@ import {
   FileText, ClipboardList, Smartphone, Bell, Users, Shield, Search, CreditCard, Check,
   UserPlus, Send, Wallet, Truck, FileSpreadsheet, Coins, Phone, Globe, Moon, AlertTriangle, Receipt,
   EyeOff, Trash2, Archive, RotateCcw, KeyRound,
+  MessageCircle,
 } from 'lucide-react'
 
 /**
@@ -27,7 +28,26 @@ export const WELCOME_STEPS = [
   { icon: Smartphone,    color: 'bg-slate-700',  title: 'Instálala como app', desc: 'Desde Ajustes instala Eazy Stock en tu celular o PC, activa el modo oscuro, elige el idioma y fija la moneda con la que trabaja tu negocio.' },
 ]
 
+
+/** Chat con Estoky (24-dic-2026): también se abre desde el propio chat, con «Tutorial». */
+export const ESTOKY_STEPS = [
+  { icon: MessageCircle, color: 'bg-amber-500', title: "¿Qué es el chat con Estoky?", desc: "Estoky es el ayudante con inteligencia artificial de Eazy Stock. Le escribes como a una persona y él mira tu inventario y te contesta. Lo abres con «Pregúntale a Estoky», arriba a la derecha." },
+  { icon: Search, color: 'bg-blue-500', title: "Pregunta por un producto", desc: "Dale el código («¿cuánto tengo del F001?») o el nombre («¿me queda cinta teflón?»). Te dice cuántas unidades hay y, si lo pides, el precio de venta, dónde está guardado, sus lotes y su vencimiento. Puedes preguntar por varios productos a la vez." },
+  { icon: AlertTriangle, color: 'bg-orange-500', title: "Lo que se acaba, lo que está en cero", desc: "Pregunta «¿qué se está acabando?» y te lista lo que bajó de su mínimo (solo cuentan los productos que tienen un mínimo puesto). Con «¿qué productos están en cero?» o «¿cuáles tienen stock negativo?» te lista esos, tengan mínimo o no." },
+  { icon: Send, color: 'bg-green-600', title: "Sigue la conversación o díctale", desc: "Recuerda de qué venían hablando: después de preguntar por un martillo puedes escribir «¿y el de goma?». Con el micrófono le dictas la pregunta en vez de escribirla (en los navegadores que lo permiten)." },
+  { icon: ShoppingCart, color: 'bg-green-500', title: "Prepara una venta", desc: "Escribe o dicta «véndeme 3 martillos y 2 focos de 20W». Estoky busca los productos y te deja la venta preparada; con «Abrir la venta para cobrar» pasa a Nueva venta con todo en el carrito. Ahí eliges cómo pagó el cliente y confirmas. Si hay varios productos parecidos, te pregunta cuál es." },
+  { icon: Truck, color: 'bg-purple-500', title: "Prepara una compra", desc: "Escribe «llegaron 20 focos a 3.50 de Truper». Estoky deja la compra preparada y «Abrir la recepción para registrar» abre la recepción de mercadería con los productos, las cantidades y el costo. Ahí revisas el proveedor y el pago y la registras." },
+  { icon: EyeOff, color: 'bg-slate-600', title: "Estoky prepara, tú confirmas", desc: "Estoky nunca registra nada por su cuenta: una venta o una compra solo queda hecha cuando tú la confirmas en su pantalla. Un vendedor no ve los costos de compra y solo puede lo que sus permisos le dejan. Si no encuentra algo te lo dice; no inventa cantidades." },
+  { icon: Sparkles, color: 'bg-indigo-500', title: "Preguntas por día", desc: "Arriba del chat ves cuántas preguntas te quedan hoy: dependen de tu plan y se renuevan solas. La lista completa de cualquier búsqueda está siempre en Productos." },
+]
+
 export const GUIDES = {
+  estoky: {
+    title: 'Cómo usar el chat con Estoky',
+    subtitle: 'Pregúntale por tu stock y te contesta',
+    icon: MessageCircle, color: 'bg-amber-50', iconColor: 'text-amber-600',
+    steps: ESTOKY_STEPS,
+  },
   venta: {
     title: 'Cómo registrar una venta',
     subtitle: 'Buscar, cobrar y confirmar en segundos',
@@ -115,4 +135,4 @@ export const GUIDES = {
   },
 }
 
-export const GUIDE_ORDER = ['venta', 'fiado', 'cotizacion', 'stock', 'borrar', 'empleados', 'ajustes']
+export const GUIDE_ORDER = ['venta', 'fiado', 'cotizacion', 'stock', 'borrar', 'empleados', 'ajustes', 'estoky']

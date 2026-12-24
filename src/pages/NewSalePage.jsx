@@ -865,6 +865,30 @@ export default function NewSalePage({ correction = null }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, location.state])
 
+  // Desde el chat con Estoky («venta preparada»): esos renglones entran al carrito con su cantidad (y el precio que
+  // se dijo, si se dijo). Lo que ya estaba en el carrito no se toca. Aquí se revisa y se cobra como cualquier venta.
+  const estokyNonceRef = useRef(null)
+  useEffect(() => {
+    const lines = location.state?.estokyCart
+    const nonce = location.state?.estokyNonce
+    if (correction || !user?.id || !draftRestoredRef.current || !lines?.length || estokyNonceRef.current === nonce) return
+    estokyNonceRef.current = nonce
+    Promise.allSettled(lines.map((l) => productsApi.getById(l.productId).then((r) => ({ product: r.data.data, line: l })))).then((results) => {
+      const ok = results.filter((r) => r.status === 'fulfilled' && r.value.product).map((r) => r.value)
+      setCart((prev) => {
+        const have = new Set(prev.map((i) => i.product.id))
+        const fresh = ok.filter(({ product }) => !have.has(product.id)).map(({ product, line }) => ({
+          product, quantity: Number(line.quantity) > 0 ? Number(line.quantity) : 1, lotId: defaultLot(product), saleUnitId: null,
+          unitPrice: line.price != null && Number(line.price) > 0 ? Number(line.price) : startingPrice(product, null),
+        }))
+        return [...prev, ...fresh]
+      })
+      if (ok.length > 0) toast.info(t('Estoky dejó {n} producto(s) en la venta: revísala y cobra', { n: ok.length }))
+    })
+    navigate(location.pathname, { replace: true, state: null })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, location.state])
+
   // Autosave del borrador en cada cambio; carrito vacío = no hay venta que guardar.
   useEffect(() => {
     if (correction || !user?.id || !draftRestoredRef.current) return
