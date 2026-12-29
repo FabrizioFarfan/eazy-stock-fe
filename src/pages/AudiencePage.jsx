@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useT } from '../i18n'
-import { Navbar, Footer, CtaBanner, Benefits, Industries, HowItWorks, OriginStory } from './LandingPage'
+import { Navbar, Footer, CtaBanner, Benefits, Industries, HowItWorks, OriginStory, EstokySection } from './LandingPage'
 import { PageHero, usePublicPage } from './landing/site'
 import { INDUSTRY_PAGES, industryPath } from './landing/industries'
 
@@ -12,7 +12,7 @@ export default function AudiencePage() {
   const t = useT()
   usePublicPage({
     title: t('Para quién es — Eazy Stock'),
-    description: t('Eazy Stock sirve a ferreterías, bodegas, farmacias, distribuidoras y abarrotes: la caja cuadra, el fiado se cobra, no te quedas sin stock y tu equipo vende mientras tú controlas.'),
+    description: t('Eazy Stock sirve a ferreterías, bodegas, farmacias, distribuidoras y abarrotes: la caja cuadra, el fiado se cobra, no te quedas sin stock y Estoky, el asistente con IA, te contesta con tus números y lee tus facturas con una foto.'),
     path: '/para-quien',
   })
   return (
@@ -37,6 +37,7 @@ export default function AudiencePage() {
           </Link>
         ))}
       </nav>
+      <EstokySection />
       <OriginStory />
       <HowItWorks />
       <CtaBanner />

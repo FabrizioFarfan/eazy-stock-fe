@@ -2,6 +2,9 @@
 // fotos) y lo último de la app (Para etiquetar, corregir una venta, stock con factura, vencimiento al recibir).
 export default {
   en: {
+    // /para-quien
+    'Eazy Stock sirve a ferreterías, bodegas, farmacias, distribuidoras y abarrotes: la caja cuadra, el fiado se cobra, no te quedas sin stock y Estoky, el asistente con IA, te contesta con tus números y lee tus facturas con una foto.':
+      'Eazy Stock works for hardware stores, corner shops, pharmacies, distributors and grocers: the till balances, credit gets collected, you never run out of stock, and Estoky, the AI assistant, answers with your own numbers and reads your invoices from a photo.',
     // planes
     'Estoky, tu asistente con IA: 10 preguntas al día, escritas o por voz': 'Estoky, your AI assistant: 10 questions a day, typed or by voice',
     'Recibe mercadería con una foto de la factura: 5 lecturas al mes': 'Receive goods with a photo of the invoice: 5 readings a month',
@@ -124,6 +127,9 @@ export default {
       'Everything Eazy Stock does: scanner sales, cash closing by payment method, supplier orders as PDF, store credit with WhatsApp reminders, Excel import, expiry dates, per-employee permissions, reports and Estoky, the AI assistant that reads your invoices from a photo.',
   },
   it: {
+    // /para-quien
+    'Eazy Stock sirve a ferreterías, bodegas, farmacias, distribuidoras y abarrotes: la caja cuadra, el fiado se cobra, no te quedas sin stock y Estoky, el asistente con IA, te contesta con tus números y lee tus facturas con una foto.':
+      'Eazy Stock serve a ferramenta, alimentari, farmacie, distributori e minimarket: la cassa quadra, il credito si incassa, non resti senza scorte ed Estoky, l’assistente con IA, ti risponde con i tuoi numeri e legge le tue fatture da una foto.',
     'Estoky, tu asistente con IA: 10 preguntas al día, escritas o por voz': 'Estoky, il tuo assistente con IA: 10 domande al giorno, scritte o a voce',
     'Recibe mercadería con una foto de la factura: 5 lecturas al mes': 'Ricevi la merce con una foto della fattura: 5 letture al mese',
     '«Para mi contador»: 20 lecturas de comprobantes al mes, listas en Excel': '«Per il mio commercialista»: 20 letture di documenti al mese, pronte in Excel',

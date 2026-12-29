@@ -15,7 +15,12 @@ export const INDUSTRY_PAGES = [
       ['El proveedor te sube el precio', 'Al registrar la compra ves cuánto subió y cuánto ganas ahora, y decides si cambias tu precio de venta.'],
       ['El maestro te paga a fin de mes', 'Cada cliente con su deuda al día, su límite y su estado de cuenta en PDF para mandarlo por WhatsApp.'],
     ],
-    features: ['Cotizaciones en PDF', 'Pedido al proveedor por WhatsApp', 'Aviso de stock bajo', 'Código del proveedor en cada producto', 'Sube tu lista desde Excel', 'Cierre de caja'],
+    features: ['Cotizaciones en PDF', 'Pedido al proveedor por WhatsApp', 'Aviso de stock bajo', 'Código del proveedor en cada producto', 'Sube tu lista desde Excel', 'Cierre de caja', 'Estoky, tu asistente con IA', 'Recepción con foto de la factura'],
+    ai: [
+      ['Una foto a la factura y la recepción se llena sola', 'Estoky lee los productos, las cantidades y los costos de la factura de tu proveedor. Tú revisas renglón por renglón y confirmas.'],
+      ['Pregúntale en vez de buscar', '«¿Cuánto me queda de tubo de media?», «¿quién me debe?», «¿en qué producto gano más?». Te contesta con los números de tu ferretería.'],
+      ['El Excel para tu contador', 'Fotos de tus facturas y boletas, y sale el Excel del mes con las columnas que te pide tu contador.'],
+    ],
   },
   {
     slug: 'bodegas',
@@ -30,7 +35,12 @@ export const INDUSTRY_PAGES = [
       ['Te enteras tarde de que se acabó', 'La app te avisa qué está por acabarse y qué está por vencer, antes de perder la venta.'],
       ['Al cerrar, la caja no cuadra', 'Efectivo, Yape, Plin y tarjeta por separado: al final del día sabes cuánto debe haber en el cajón.'],
     ],
-    features: ['Venta rápida con escáner', 'Fondo y cierre de caja', 'Gastos fijos del mes', 'Productos por vencer', 'Reportes de lo que más se vende', 'Sube tu lista desde Excel'],
+    features: ['Venta rápida con escáner', 'Fondo y cierre de caja', 'Gastos fijos del mes', 'Productos por vencer', 'Reportes de lo que más se vende', 'Sube tu lista desde Excel', 'Estoky, tu asistente con IA', 'Recepción con foto de la factura'],
+    ai: [
+      ['Empieza sin teclear tu lista', 'Tómale fotos a tus productos o a la hoja de tu cuaderno y Estoky arma tu inventario. Tú solo revisas.'],
+      ['Pregúntale entre cliente y cliente', '«¿Cuánto vendí hoy?», «¿qué se me está acabando?», «¿quién me debe?». Escrito o por voz, desde el celular.'],
+      ['Dile la venta y te la deja lista', '«Véndeme 2 gaseosas y un pan» y la venta queda preparada. Nunca la registra solo: tú la confirmas.'],
+    ],
   },
   {
     slug: 'farmacias',
@@ -45,7 +55,12 @@ export const INDUSTRY_PAGES = [
       ['Nadie encuentra el producto', 'Cada producto con su ubicación, su foto y su código de barras.'],
       ['Empleados y caja', 'Cada empleado con sus permisos: el vendedor vende y no ve lo que te costó.'],
     ],
-    features: ['Aviso de productos por vencer', 'Venta rápida con escáner', 'Ubicaciones en el local', 'Aviso de stock bajo', 'Permisos por empleado', 'Cierre de caja'],
+    features: ['Aviso de productos por vencer', 'Venta rápida con escáner', 'Ubicaciones en el local', 'Aviso de stock bajo', 'Permisos por empleado', 'Cierre de caja', 'Estoky, tu asistente con IA', 'Recepción con foto de la factura'],
+    ai: [
+      ['Pregúntale qué vence', '«¿Qué vence este mes?», «¿qué ya está vencido?». Estoky te da la lista y cuánto dinero hay en juego.'],
+      ['Una foto a la factura del laboratorio', 'Estoky lee productos, cantidades y costos, y la recepción queda lista para que la revises y confirmes.'],
+      ['Sabe qué se mueve y qué no', '«¿Qué es lo que más vendo?», «¿qué no se mueve?»: respuestas al momento, sin abrir reportes.'],
+    ],
   },
   {
     slug: 'minimarkets',
@@ -60,7 +75,12 @@ export const INDUSTRY_PAGES = [
       ['No sabes qué pasa cuando no estás', 'Cada venta queda con quién la hizo, y al cierre sabes cuánto debe haber en caja.'],
       ['Compras a ojo', 'Mira lo que más se vende y arma el pedido al proveedor con lo que hace falta.'],
     ],
-    features: ['Venta rápida con escáner', 'Rendimiento por vendedor', 'Pedido al proveedor', 'Productos por vencer', 'Compras y gastos', 'Reportes de lo que más se vende'],
+    features: ['Venta rápida con escáner', 'Rendimiento por vendedor', 'Pedido al proveedor', 'Productos por vencer', 'Compras y gastos', 'Reportes de lo que más se vende', 'Estoky, tu asistente con IA', 'Recepción con foto de la factura'],
+    ai: [
+      ['Tu negocio en una pregunta', '«¿Cuál fue mi mejor día?», «¿a qué hora vendo más?», «¿cómo voy contra el mes pasado?». Estoky contesta con tus ventas.'],
+      ['Una foto a la factura y listo', 'Llega el proveedor, tomas la foto y la recepción se llena sola. Revisas, confirmas y entra el stock.'],
+      ['El Excel para tu contador', 'Fotos de tus comprobantes de compra y de venta, y sale el Excel del mes armado a tu manera.'],
+    ],
   },
 ]
 

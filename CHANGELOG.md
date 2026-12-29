@@ -3,6 +3,11 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.71.1 — 2026-12-29 (Estoky también en «Para quién» y en las páginas por rubro)
+
+- /para-quien enseña la sección «Él es Estoky» y lo nombra en su descripción para buscadores (ES, EN e IT).
+- /sistema-para/ferreterias, bodegas, farmacias y minimarkets: bloque «Y además, Estoky trabaja contigo» con tres usos propios de cada rubro (factura con una foto, preguntas del negocio, Excel para el contador, inventario desde fotos, venta preparada), y Estoky y la recepción con foto en «También tienes».
+
 ## 1.71.0 — 2026-12-29 (lo nuevo, en los planes y en la landing)
 
 - Planes (/planes, Inicio y Ajustes › Tu plan): Estoky, la recepción con foto de la factura, «Para mi contador» y la carga de inventario con fotos salen en Basic y Pro con sus cupos reales (los de EstokyChatPolicy y PhotoLoadPolicy de la API); filas nuevas en la tabla comparativa, nota «Nuevo» sobre las tarjetas y dos preguntas sobre la IA.
