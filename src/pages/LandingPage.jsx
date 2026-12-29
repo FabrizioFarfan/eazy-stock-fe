@@ -815,7 +815,7 @@ export function EstokySection() {
                 <Sparkles size={12} /> {t('Nuevo · con inteligencia artificial')}
               </span>
             </div>
-            <h2 className="lp-display text-3xl font-extrabold leading-[1.15] tracking-tight text-gray-900 sm:text-4xl lg:text-[2.9rem]">
+            <h2 className="lp-display text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl lg:text-[2.9rem]" style={{ lineHeight: 1.18 }}>
               {t('Él es Estoky.')}<br />
               <span className="text-blue-700">{t('Conoce tu tienda y te contesta al momento.')}</span>
             </h2>
