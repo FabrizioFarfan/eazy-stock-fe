@@ -155,6 +155,12 @@ export function trialLine(t, locale) {
  * móviles, boleta/factura electrónica SUNAT (solo Pro y AI), IA de prueba en Basic y
  * Pro (10 ventas por voz al mes + 1 consejo de oferta por semana, task 1013) y la IA
  * completa + promociones por WhatsApp en AI. Un feature es un string o { text, soon }.
+ *
+ * LA IA QUE YA EXISTE (29-dic-2026, Frank: «pongámoslo en los planes»): Estoky (chat y voz), la recepción con
+ * foto de la factura, «Para mi contador» y la carga de inventario con fotos están en TODOS los planes; lo que
+ * cambia es cuánto se usa. Los números son los que cobra la API y hay que cambiarlos en los dos sitios:
+ * EstokyChatPolicy (10 / 40 / 300 preguntas al día) y PhotoLoadPolicy (factura 5 al mes / 5 al día / 30 al día;
+ * contador 20 / 60 / 200 lecturas al mes). En prueba gratis valen los de Basic.
  */
 export const PLANS = [
   {
@@ -178,6 +184,10 @@ export const PLANS = [
       'Importar y exportar desde Excel, o lo cargamos nosotros',
       'Reportes: ventas, ganancia, vencimientos, mejores clientes y vendedores',
       'Permisos por trabajador · tutoriales · ES · EN · IT',
+      'Estoky, tu asistente con IA: 10 preguntas al día, escritas o por voz',
+      'Recibe mercadería con una foto de la factura: 5 lecturas al mes',
+      '«Para mi contador»: 20 lecturas de comprobantes al mes, listas en Excel',
+      'Carga tu inventario con fotos cuando empiezas',
       { text: 'Apps para Android e iOS', soon: true },
       { text: 'IA de prueba: 10 ventas por voz al mes y 1 consejo de oferta por semana', soon: true },
     ],
@@ -203,6 +213,9 @@ export const PLANS = [
       'Hasta 3 negocios en una sola cuenta, con el resumen de todos',
       'Hasta 20 trabajadores con permisos por persona',
       'Cambia de negocio sin cerrar sesión',
+      'Estoky con más cuerda: 40 preguntas al día',
+      'Factura con una foto todos los días: 5 lecturas al día',
+      '«Para mi contador»: 60 lecturas de comprobantes al mes',
       { text: 'Boleta y factura electrónica SUNAT desde la venta', soon: true },
       { text: 'IA de prueba: 10 ventas por voz al mes y 1 consejo de oferta por semana', soon: true },
       'Soporte prioritario por WhatsApp',
@@ -251,13 +264,18 @@ export const COMPARE = [
   ['Importar / exportar Excel',                 true, true, true],
   ['Reportes y análisis de clientes',           true, true, true],
   ['Permisos por trabajador',                   true, true, true],
+  ['Lista «Para etiquetar» e impresión de etiquetas', true, true, true],
+  ['Corregir una venta ya hecha, con historial', true, true, true],
+  ['Estoky, tu asistente con IA (chat y voz)',  '10 preguntas al día', '40 preguntas al día', '300 preguntas al día'],
+  ['Recepción con foto de la factura',          '5 lecturas al mes', '5 lecturas al día', '30 lecturas al día'],
+  ['«Para mi contador»: comprobantes a Excel',  '20 lecturas al mes', '60 lecturas al mes', '200 lecturas al mes'],
+  ['Carga de inventario con fotos',             true, true, true],
   ['Varios negocios en una cuenta, con resumen', false, true, true],
   ['Soporte prioritario por WhatsApp',          false, true, true],
   ['Apps para Android e iOS',                   'soon', 'soon', 'soon'],
   ['Boleta y factura electrónica SUNAT',        false, 'soon', 'soon'],
   ['Ventas por nota de voz',                    { text: '10 al mes', soon: true }, { text: '10 al mes', soon: true }, { text: 'Sin límite', soon: true }],
   ['Consejo de oferta con IA',                  { text: '1 por semana', soon: true }, { text: '1 por semana', soon: true }, { text: 'Todos los días', soon: true }],
-  ['Pregúntale a tu negocio',                   false, false, 'soon'],
   ['Promociones por WhatsApp a tus clientes',   false, false, 'soon'],
 ]
 
@@ -266,7 +284,7 @@ export const COMPARE = [
  * ve; con texto, /planes y Ajustes › Tu plan lo muestran en una nota sobre las tarjetas. Va en
  * español; si se escribe aquí, añadir su traducción en i18n/dict/planLimits.js (en, it).
  */
-export const PLANS_NEW_FEATURES_NOTE = ''
+export const PLANS_NEW_FEATURES_NOTE = 'Nuevo: Estoky, tu asistente con IA, y la lectura de facturas con una foto ya vienen en todos los planes.'
 
 /** Planes que se pueden elegir al registrarse en la web (AI se ve con «Pronto»). `null` → el API pone PRO. */
 export const REGISTER_DEFAULT_PLAN = 'PRO'
@@ -300,7 +318,8 @@ export const PLAN_FAQS = [
   ['¿Puedo cambiar de plan más adelante?', 'Sí, cuando quieras y desde Ajustes. Al subir de plan el cambio es inmediato. Al bajar, mantienes lo que tienes hasta el cierre del período y te avisamos si algo supera el límite del plan nuevo.'],
   ['Tengo dos tiendas, ¿necesito dos cuentas?', 'No. Con Pro o AI manejas todos tus negocios desde una sola cuenta y un solo panel; cada tienda tiene su stock, su caja y su gente por separado.'],
   ['¿Qué cuenta como trabajador?', 'Cada persona con su propio usuario: vendedores, almacenero, contador. El dueño no cuenta. Un trabajador dado de baja libera su lugar.'],
-  ['¿La IA registra ventas sola?', 'Nunca. La IA prepara el borrador de la venta o de la oferta y una persona lo confirma. Si un producto no existe o no hay stock, te lo dice antes de registrar nada.'],
+  ['¿La inteligencia artificial se paga aparte?', 'No. Estoky, la lectura de facturas con una foto, «Para mi contador» y la carga de inventario con fotos vienen en todos los planes y también en la prueba gratis. Lo que cambia es cuánto los usas: en Basic, 10 preguntas al día a Estoky, 5 facturas con foto al mes y 20 lecturas de comprobantes al mes; en Pro, 40 preguntas al día, 5 facturas con foto al día y 60 lecturas al mes.'],
+  ['¿La IA registra ventas sola?', 'Nunca. Estoky deja la venta o la compra preparada y tú la confirmas en pantalla. Con las fotos es igual: te enseña lo que leyó, renglón por renglón, y nada entra a tu inventario hasta que lo revisas.'],
   ['¿Cómo se paga?', 'Con tarjeta desde Ajustes › Tu plan, de cuatro formas: mes a mes, cada 3 meses ({q} % menos), cada 6 meses ({s} % menos) o una vez al año ({y} % menos). Antes de pagar ves cuánto se cobra hoy y cuándo es el siguiente cobro, y puedes cambiar de forma de pago cuando quieras: lo que ya pagaste se descuenta. También por transferencia o billetera digital escribiéndonos por WhatsApp. Los precios están en soles para Perú y en dólares para los demás países.'],
   ['¿Cuándo llega el plan AI?', 'Pronto. Las funciones de inteligencia artificial están en desarrollo; mientras tanto eliges Basic o Pro y te pasas a AI cuando salga, sin perder nada y sin volver a empezar.'],
 ]
@@ -331,7 +350,7 @@ export const SHOWN_COMPARE = SHOW_UPCOMING
       .filter(([, ...vals]) => !vals.some(isSoon) && vals.some((v) => v !== false))
 
 /** Preguntas de /planes sin las de la IA mientras no exista. */
-const AI_FAQS = ['¿La IA registra ventas sola?', '¿Cuándo llega el plan AI?']
+const AI_FAQS = ['¿Cuándo llega el plan AI?']
 export const SHOWN_PLAN_FAQS = SHOW_UPCOMING ? PLAN_FAQS : PLAN_FAQS
   .filter(([q]) => !AI_FAQS.includes(q))
   .map(([q, a]) => (q === '¿Tengo dos tiendas, ¿necesito dos cuentas?' || q === 'Tengo dos tiendas, ¿necesito dos cuentas?')

@@ -3,6 +3,11 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.71.0 — 2026-12-29 (lo nuevo, en los planes y en la landing)
+
+- Planes (/planes, Inicio y Ajustes › Tu plan): Estoky, la recepción con foto de la factura, «Para mi contador» y la carga de inventario con fotos salen en Basic y Pro con sus cupos reales (los de EstokyChatPolicy y PhotoLoadPolicy de la API); filas nuevas en la tabla comparativa, nota «Nuevo» sobre las tarjetas y dos preguntas sobre la IA.
+- Landing: sección «Él es Estoky» en el Inicio y en /funciones (maqueta del chat y de la factura leída), grupo «Con IA» en «Todas las funciones», y «Para etiquetar», vencimiento al recibir, stock con factura y corregir una venta en sus grupos. Menú, cinta, portada, preguntas y textos para buscadores al día. ES, EN e IT.
+
 ## 1.70.0 — 2026-12-24 (Estoky: ganancia, mejor día, comparar, vencimientos)
 
 - Estoky ya contesta en qué producto se gana más, mejor día y hora, cómo va contra el período anterior y las preguntas de fechas de vencimiento (API 1.52.0). Ejemplos nuevos en el chat y paso «Fechas de vencimiento» en su tutorial.

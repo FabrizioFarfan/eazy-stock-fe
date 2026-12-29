@@ -7,7 +7,7 @@ import {
   Tag, ClipboardCheck, AlertTriangle, FileText, Trophy, ChevronDown,
   CalendarClock, Filter, Hash, Moon, Languages, Percent,
   Menu, X, Landmark, Bot,
-  Award, Camera, History, Undo2, Banknote, EyeOff,
+  Award, Camera, History, Undo2, Banknote, EyeOff, Mic, PencilLine, Printer, BookOpen,
 } from 'lucide-react'
 import { useT, dateLocale } from '../i18n'
 import LangSwitcher from '../i18n/LangSwitcher'
@@ -19,10 +19,11 @@ import {
 import HeroTour from './landing/HeroTour'
 import { ForEveryBusiness } from './landing/BusinessTypes'
 import {
-  CashClosingMockup, SupplierOrderMockup, PosMockup, FiadoMockup, ImportMockup,
+  CashClosingMockup, SupplierOrderMockup, PosMockup, FiadoMockup, ImportMockup, EstokyMockup,
 } from './landing/mockups'
 import { useNoAppDarkMode } from './landing/useNoAppDarkMode'
 import { usePageSeo } from './landing/site'
+import Estoky from '../components/ui/Estoky'
 import { SHOWN_PLANS, SHOW_UPCOMING, DEFAULT_PERIOD, periodOf, periodPrice, perMonth, savings, fmtMoney, siteCurrency, trialLine, promoVars, promoActive, PROMO_FREE_UNTIL } from './landing/plans'
 import { PeriodSelector, ComingSoonChip } from './landing/Pricing'
 
@@ -44,6 +45,7 @@ const HOME_SECTIONS = [
   { to: '/#rubros',         icon: IcoShelf,  label: 'Para todo tipo de negocio', desc: 'Bodegas, farmacias, ferreterías y más' },
   { to: '/#beneficios',     icon: IcoChart,  label: 'Beneficios',               desc: 'Antes y después de Eazy Stock' },
   { to: '/#un-dia',         icon: IcoTill,   label: 'Un día con Eazy Stock',    desc: 'De la venta al cierre de caja' },
+  { to: '/#estoky',         icon: IcoChat,   label: 'Estoky, tu asistente con IA', desc: 'Le preguntas, le mandas una foto y listo' },
   { to: '/#como-funciona',  icon: IcoSheet,  label: 'Cómo empezar',             desc: 'Listo en una tarde' },
   { to: '/#de-donde-sale',  icon: IcoChat,   label: 'De dónde sale',            desc: 'Nació en un mostrador' },
   { to: '/#precios',        icon: IcoTag,    label: 'Precios',                  desc: 'Prueba gratis y planes' },
@@ -54,6 +56,7 @@ const FEATURE_SECTIONS = [
   { to: '/funciones#fiado',     icon: IcoLedger, label: 'Fiado',                desc: 'Límite, deuda y recordatorio' },
   { to: '/funciones#pedidos',   icon: IcoTruck,  label: 'Pedidos',              desc: 'Stock mínimo y pedido en PDF' },
   { to: '/funciones#importar',  icon: IcoSheet,  label: 'Importar tu catálogo', desc: 'Excel, Word, papel o foto' },
+  { to: '/funciones#estoky',    icon: IcoChat,   label: 'Con IA: Estoky',       desc: 'Chat, voz y facturas con una foto' },
   { to: '/funciones#funciones', icon: IcoShelf,  label: 'Todas las funciones',  desc: 'La lista completa' },
 ]
 const NAV = [
@@ -229,7 +232,7 @@ export function Hero() {
       [Smartphone, 'Apps para Android e iOS: ya casi listas'],
     ] : [
       [ScanLine,   'Venta rápida con escáner y medios de pago a tu medida'],
-      [Wallet,     'Cierre de caja y fondo de caja'],
+      [Bot,        'Estoky, tu asistente con IA: pregúntale a tu negocio'],
     ]),
     [BarChart2,  'Reportes que te dicen qué vender más'],
     [Check,      'Sin tarjeta · te ayudamos a cargar tus productos'],
@@ -309,6 +312,8 @@ export function Hero() {
 
 const MARQUEE = [
   [QrCode, 'Escaneo con la cámara'],
+  [Bot, 'Pregúntale a Estoky'],
+  [Camera, 'La factura entra con una foto'],
   [CalendarClock, 'Reporte «Por vencer»'],
   [Wallet, 'Cierre de caja por medio de pago'],
   [CreditCard, 'Fiado con recordatorio por WhatsApp'],
@@ -317,6 +322,7 @@ const MARQUEE = [
   [Hash, 'Códigos automáticos y liberados'],
   [FileSpreadsheet, 'Importa tu Excel en minutos'],
   [Trophy, 'Ranking de vendedores'],
+  [BookOpen, 'Excel listo para tu contador'],
   [Camera, 'Foto y ubicación de cada producto'],
   [Award, 'Mejores clientes y ventas por cliente'],
   [Shield, 'Permisos por empleado'],
@@ -773,11 +779,72 @@ export function ImportSection() {
             'Acepta .xlsx y .csv; detecta la hoja, la fila de encabezados y tus columnas',
             'Importa también fecha de vencimiento, código de barras y unidad',
             'Historial de importaciones con reporte descargable por fila',
-            '¿No tienes Excel? Mándanos fotos del cuaderno o el PDF del proveedor y lo cargamos nosotros',
+            '¿No tienes Excel? Tómale fotos al estante o al cuaderno y Estoky propone los productos; tú los revisas',
+            '¿Prefieres que lo hagamos nosotros? Mándanos las fotos o el PDF del proveedor por WhatsApp',
           ]}
           mockup={<ImportMockup />}
           cta="Importar mi Excel"
         />
+      </div>
+    </section>
+  )
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  Estoky: la IA que ya está dentro (Frank, 29-dic-2026: «le hemos agregado cosas nuevas, pongámoslo en la
+//  landing»). Sólo lo que hoy funciona en producción. Sale en el Inicio y en /funciones.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const ESTOKY_POINTS = [
+  [Bot,      'Pregúntale a tu negocio',        'Cuánto te queda de un producto, cuál se vende más, qué se vence, quién te debe o cuál fue tu mejor día. Escribes o le hablas, y contesta con tus números.'],
+  [Camera,   'La factura entra con una foto',  'Le tomas una foto a la factura del proveedor, o subes el PDF, y Estoky arma la recepción: productos, cantidades y costos.'],
+  [BookOpen, 'El Excel para tu contador',      'Fotos de tus facturas de compra y de venta, comprobantes ordenados y un Excel listo para mandar.'],
+  [Boxes,    'Tu inventario desde fotos',      'Empiezas sin Excel: fotos del estante o del cuaderno, y Estoky propone los productos para que los revises.'],
+]
+
+export function EstokySection() {
+  const t = useT()
+  return (
+    <section id="estoky" className="scroll-mt-24 overflow-hidden bg-gradient-to-b from-amber-50/60 via-white to-white py-24">
+      <div className="mx-auto max-w-[88rem] px-5 sm:px-8">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+          <Reveal className="min-w-0">
+            <div className="mb-5 flex items-center gap-4">
+              <Estoky size={72} />
+              <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-blue-700">
+                <Sparkles size={12} /> {t('Nuevo · con inteligencia artificial')}
+              </span>
+            </div>
+            <h2 className="lp-display text-3xl font-extrabold leading-[1.15] tracking-tight text-gray-900 sm:text-4xl lg:text-[2.9rem]">
+              {t('Él es Estoky.')}<br />
+              <span className="text-blue-700">{t('Conoce tu tienda y te contesta al momento.')}</span>
+            </h2>
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-gray-600 sm:text-lg">
+              {t('El asistente de Eazy Stock ya trabaja dentro de tu cuenta. No tienes que buscar en reportes ni teclear facturas: le preguntas o le mandas una foto.')}
+            </p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              {ESTOKY_POINTS.map(([Icon, title, desc]) => (
+                <div key={title} data-testid="estoky-point" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#0a0e1a] text-white"><Icon size={18} /></span>
+                    <h3 className="text-base font-extrabold tracking-tight text-gray-900">{t(title)}</h3>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-gray-600">{t(desc)}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+              <Link to={CTA} data-track="estoky_cta" className="lp-btn-3d group inline-flex items-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold text-white">
+                {t('Probar a Estoky gratis')} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <p className="text-sm text-gray-500">
+                {t('Viene en todos los planes. Nunca registra nada solo: prepara, y tú confirmas.')}{' '}
+                <Link to="/planes" className="whitespace-nowrap font-semibold text-blue-700 hover:underline">{t('Ver cuánto incluye cada plan')} →</Link>
+              </p>
+            </div>
+          </Reveal>
+          <Reveal delay={150} className="min-w-0"><EstokyMockup /></Reveal>
+        </div>
       </div>
     </section>
   )
@@ -801,6 +868,9 @@ const FEATURE_GROUPS = [
       [ClipboardCheck, 'Recepción de mercadería',             'Un solo recibo, varios productos: entra el stock y se anota la deuda. La misma factura nunca se registra dos veces.'],
       [History,        'Historial de cada producto',          'Cuánto entró, se vendió, se devolvió y se ajustó, por período y en qué recepciones llegó.'],
       [Undo2,          'Devolución al proveedor',             'Devuelves mercadería desde la recepción: baja el stock y, si fue a crédito, baja la deuda.'],
+      [Printer,        'Lista «Para etiquetar»',              'Quien pega las etiquetas recibe la lista de lo que llegó, sin costos, en PDF o por WhatsApp, e imprime las etiquetas de esa recepción.'],
+      [CalendarClock,  'Vencimiento al recibir',              'Al registrar la recepción anotas cuándo vence lo que llegó, sin ir producto por producto.'],
+      [FileText,       'Stock con factura',                   'Sabes cuánto de tu stock entró con factura y cuánto ya facturaste al vender.'],
     ],
   },
   {
@@ -816,6 +886,21 @@ const FEATURE_GROUPS = [
       [Tag,        'Precio corregido al vender',     'Cambias el precio de un producto en plena venta y queda para siempre, con aviso y permiso.'],
       [Banknote,   'Fondo de caja',                  'El sencillo para dar vuelto queda anotado y entra en el cierre del día.'],
       [EyeOff,     'Costos ocultos al vendedor',     'El vendedor nunca ve el precio de compra ni tu ganancia.'],
+      [PencilLine, 'Corregir una venta ya hecha',    'Te equivocaste de producto, cantidad o precio: corriges la venta en su sitio y el stock se ajusta solo. Con permiso aparte e historial.'],
+    ],
+  },
+  {
+    title: 'Con IA',
+    color: 'from-sky-500 to-blue-700',
+    items: [
+      [Bot,             'Pregúntale a Estoky',              'Cuánto te queda, qué está en cero, tu mejor producto, lo que no se mueve, quién te debe y qué se vence. Contesta con tus números.'],
+      [Mic,             'También por voz',                  'Mantienes pulsado el micrófono, hablas y la pregunta se envía sola.'],
+      [BarChart2,       'Ganancia, mejor día y comparar',   'Qué producto te deja más, qué día y a qué hora vendes más, y este mes contra el anterior.'],
+      [ClipboardCheck,  'Venta y compra preparadas',        'Le dictas lo que vendiste o lo que llegó y Estoky lo deja listo. Tú lo confirmas en pantalla: nunca registra solo.'],
+      [Camera,          'La factura entra con una foto',    'Foto o PDF de la factura del proveedor: Estoky arma la recepción con productos, cantidades y costos, y te marca lo que hay que revisar.'],
+      [History,         'Aprende de cada proveedor',        'Recuerda cómo llama cada proveedor a tus productos, y la siguiente factura sale casi sola. Puedes ver y borrar lo aprendido.'],
+      [BookOpen,        '«Para mi contador»',               'Fotos de tus facturas o del cuaderno, comprobantes revisados y un Excel de Compras y Ventas listo para mandar.'],
+      [Boxes,           'Tu inventario desde fotos',        'Al empezar, fotos del estante, del cuaderno o de la lista del proveedor: Estoky propone los productos y tú los revisas.'],
     ],
   },
   {
@@ -861,7 +946,7 @@ export function Features() {
           />
         </Reveal>
 
-        <div role="tablist" className="mx-auto mb-10 flex max-w-2xl flex-wrap justify-center gap-2">
+        <div role="tablist" className="mx-auto mb-10 flex max-w-4xl flex-wrap justify-center gap-2">
           {FEATURE_GROUPS.map((g, i) => (
             <button key={g.title} type="button" role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
               className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-all ${
@@ -1147,6 +1232,7 @@ const FAQS = [
   ['¿Sirve si vendo cosas que vencen?', 'Sí. Cada producto puede tener fecha de vencimiento; la tabla marca «vence en X días» y hay un reporte «Por vencer» a 30 días para que lo saques a promoción antes de perderlo.'],
   ['¿Cómo controlo el fiado?', 'Cada cliente tiene límite de crédito y deuda al día. Le mandas el recordatorio por WhatsApp con un clic o le imprimes su estado de cuenta en PDF. Los abonos parciales bajan la deuda solos.'],
   ['¿Mis empleados pueden ver todo?', 'No. Tienes 14 permisos individuales: vender, aplicar descuentos, cancelar, fiar, ver reportes, recibir mercadería… incluso «solo ver el cierre de caja», sin ganancias ni costos.'],
+  ['¿Tiene inteligencia artificial?', 'Sí. Se llama Estoky y viene en todos los planes, también en la prueba gratis. Le preguntas por tu stock, tus ventas o lo que se vence, escribiendo o hablando, y te contesta con tus números. También lee la factura del proveedor con una foto y prepara el Excel para tu contador. Nunca registra nada solo: prepara, y tú confirmas.'],
   ['¿Es difícil de aprender?', 'Cada pantalla trae un tutorial que se abre solo la primera vez. Si sabes usar WhatsApp, sabes usar Eazy Stock. Y está en español, inglés e italiano.'],
   ['¿Mis datos están seguros?', 'Cada negocio vive aislado de los demás, la conexión va cifrada y cada cambio queda registrado con quién y cuándo. Tus datos son tuyos.'],
 ]
@@ -1540,7 +1626,7 @@ export default function LandingPage() {
   }, [hash, key])
   usePageSeo({
     title: t('Eazy Stock — Inventario, ventas y fiado para tu negocio'),
-    description: t('Eazy Stock es el sistema de inventario, ventas y fiado para ferreterías, bodegas, farmacias y minimarkets. Escaneas, cobras con billetera digital o efectivo y al cierre sabes cuánto hay en caja. Gratis para empezar.'),
+    description: t('Eazy Stock es el sistema de inventario, ventas y fiado para ferreterías, bodegas, farmacias y minimarkets. Escaneas, cobras con billetera digital o efectivo y al cierre sabes cuánto hay en caja. Con Estoky, el asistente con IA que contesta sobre tu negocio y lee tus facturas con una foto. Gratis para empezar.'),
     path: '/',
   })
   return (
@@ -1553,6 +1639,7 @@ export default function LandingPage() {
       <AppsTesters />
       <Benefits teaser />
       <Highlights />
+      <EstokySection />
       <HowItWorks />
       <OriginStory />
       <PricingTeaser />

@@ -1,9 +1,10 @@
 import {
   ShoppingCart, Wallet,
   Smartphone, CreditCard, Banknote, FileText, MessageCircle, Download,
-  ScanLine, Percent, Receipt, Landmark,
+  ScanLine, Percent, Receipt, Landmark, Mic, Send, Camera, Check,
 } from 'lucide-react'
 import { useT } from '../../i18n'
+import Estoky from '../../components/ui/Estoky'
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Mockups de UI en puro CSS/JSX. Las etiquetas se traducen con t(); los datos (productos, nombres) no.
@@ -350,3 +351,68 @@ export function ImportMockup() {
   )
 }
 
+
+// ── Estoky: el chat y la factura leída con una foto (29-dic-2026). Las preguntas son de las que contesta hoy.
+
+function Bubble({ me = false, children }) {
+  return (
+    <div className={`flex ${me ? 'justify-end' : 'items-end gap-2'}`}>
+      {!me && <Estoky size={26} animated={false} />}
+      <div className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-snug ${
+        me ? 'rounded-br-md bg-blue-600 text-white' : 'rounded-bl-md bg-gray-100 text-gray-800'}`}>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function EstokyMockup() {
+  const t = useT()
+  return (
+    <div className="relative">
+      <div className="absolute -inset-4 rounded-3xl bg-gradient-to-br from-amber-200/50 to-blue-200/50 blur-2xl" />
+      <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+        <div className="flex items-center gap-3 border-b border-gray-100 bg-gray-50 px-4 py-3">
+          <Estoky size={40} mood="feliz" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-extrabold text-gray-900">Estoky</p>
+            <p className="truncate text-[11px] text-gray-500">{t('Tu asistente con IA · conoce tu inventario')}</p>
+          </div>
+          <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-100">{t('En línea')}</span>
+        </div>
+        <div className="space-y-3 p-4">
+          <Bubble me>{t('¿Cuánto me queda de cemento?')}</Bubble>
+          <Bubble>
+            {t('Te quedan 38 bolsas de Cemento 42.5 kg. Tu mínimo es 20.')}
+          </Bubble>
+          <Bubble me>{t('¿Cuál fue mi mejor día de la semana?')}</Bubble>
+          <Bubble>
+            {t('El sábado: $ 2,410 en 31 ventas. Tu mejor hora, de 10 a 11 de la mañana.')}
+          </Bubble>
+          {/* la factura leída con una foto */}
+          <div className="ml-9 rounded-2xl border border-amber-200 bg-amber-50/70 p-3">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-800">
+              <Camera size={13} /> {t('Factura leída con una foto')}
+            </div>
+            <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+              {[['30', 'renglones'], ['27', 'seguros'], ['3', 'por revisar']].map(([n, l]) => (
+                <div key={l} className="rounded-xl bg-white px-2 py-1.5 ring-1 ring-amber-100">
+                  <p className="font-mono text-base font-extrabold text-gray-900">{n}</p>
+                  <p className="text-[10px] text-gray-500">{t(l)}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+              <Check size={12} strokeWidth={3} /> {t('Tú revisas y confirmas. Nada entra solo.')}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 border-t border-gray-100 px-4 py-3">
+          <div className="flex h-10 flex-1 items-center rounded-xl bg-gray-100 px-3 text-[13px] text-gray-400">{t('Pregúntale a Estoky…')}</div>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-600"><Mic size={17} /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white"><Send size={16} /></span>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -35,8 +35,8 @@ function useSeo() {
         ? t('Planes Basic, Pro y AI de Eazy Stock: desde 1 negocio y 5 trabajadores hasta negocios ilimitados con inteligencia artificial. Gratis hasta el {date} sin tarjeta.', promoVars(dateLocale()))
         : t('Planes Basic, Pro y AI de Eazy Stock: desde 1 negocio y 5 trabajadores hasta negocios ilimitados con inteligencia artificial. {trial} gratis sin tarjeta.', promoVars(dateLocale())))
       : (promoActive()
-        ? t('Planes Basic y Pro de Eazy Stock: de 1 negocio y 5 trabajadores a 3 negocios y 20 trabajadores en una sola cuenta. Gratis hasta el {date} sin tarjeta.', promoVars(dateLocale()))
-        : t('Planes Basic y Pro de Eazy Stock: de 1 negocio y 5 trabajadores a 3 negocios y 20 trabajadores en una sola cuenta. {trial} gratis sin tarjeta.', promoVars(dateLocale()))))
+        ? t('Planes Basic y Pro de Eazy Stock: de 1 negocio y 5 trabajadores a 3 negocios y 20 trabajadores en una sola cuenta, con Estoky, el asistente con IA, en todos. Gratis hasta el {date} sin tarjeta.', promoVars(dateLocale()))
+        : t('Planes Basic y Pro de Eazy Stock: de 1 negocio y 5 trabajadores a 3 negocios y 20 trabajadores en una sola cuenta, con Estoky, el asistente con IA, en todos. {trial} gratis sin tarjeta.', promoVars(dateLocale()))))
     canon?.setAttribute('href', 'https://eazy-stock.com/planes')
     return () => {
       document.title = prevTitle
@@ -107,7 +107,7 @@ export default function PlansPage() {
             <p className="mx-auto mt-6 max-w-2xl text-base text-slate-400 sm:text-lg">
               {SHOW_UPCOMING
                 ? t('Pagas por el tamaño de tu negocio, no por funciones escondidas. Todo lo que hace Eazy Stock está en todos los planes; lo que cambia es cuántas tiendas, cuánta gente y si la IA trabaja contigo.')
-                : t('Pagas por el tamaño de tu negocio, no por funciones escondidas. Todo lo que hace Eazy Stock está en todos los planes; lo que cambia es cuántas tiendas y cuánta gente.')}
+                : t('Pagas por el tamaño de tu negocio, no por funciones escondidas. Todo lo que hace Eazy Stock está en todos los planes, también Estoky y la lectura con fotos; lo que cambia es cuántas tiendas, cuánta gente y cuánto usas la IA.')}
             </p>
           </Reveal>
           <NewFeaturesNote dark className="mx-auto mb-10 max-w-3xl" />

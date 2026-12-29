@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, ScanLine, Wallet, Truck, Boxes, CreditCard, FileSpreadsheet, LayoutGrid } from 'lucide-react'
+import { ArrowRight, ScanLine, Wallet, Truck, Boxes, CreditCard, FileSpreadsheet, LayoutGrid, Bot } from 'lucide-react'
 import { useT } from '../i18n'
-import { Navbar, Footer, CtaBanner, ProductShowcases, CatalogBento, FiadoSection, ImportSection, Features } from './LandingPage'
+import { Navbar, Footer, CtaBanner, ProductShowcases, CatalogBento, FiadoSection, ImportSection, Features, EstokySection } from './LandingPage'
 import { PageHero, SectionTabs, usePublicPage } from './landing/site'
 
 const CTA = '/registro'
@@ -11,7 +11,7 @@ export default function FeaturesPage() {
   const t = useT()
   usePublicPage({
     title: t('Funciones — Eazy Stock'),
-    description: t('Todo lo que hace Eazy Stock: venta con escáner, cierre de caja por medio de pago, pedido al proveedor en PDF, fiado con recordatorio por WhatsApp, importación desde Excel, vencimientos, permisos por empleado y reportes.'),
+    description: t('Todo lo que hace Eazy Stock: venta con escáner, cierre de caja por medio de pago, pedido al proveedor en PDF, fiado con recordatorio por WhatsApp, importación desde Excel, vencimientos, permisos por empleado, reportes y Estoky, el asistente con IA que lee tus facturas con una foto.'),
     path: '/funciones',
   })
   return (
@@ -39,12 +39,14 @@ export default function FeaturesPage() {
         { href: '#catalogo',  label: 'Catálogo',   icon: Boxes },
         { href: '#fiado',     label: 'Fiado',      icon: CreditCard },
         { href: '#importar',  label: 'Importar',   icon: FileSpreadsheet },
+        { href: '#estoky',    label: 'Con IA',     icon: Bot },
         { href: '#funciones', label: 'Todas',      icon: LayoutGrid },
       ]} />
       <ProductShowcases />
       <div id="catalogo" className="scroll-mt-28"><CatalogBento /></div>
       <FiadoSection />
       <ImportSection />
+      <EstokySection />
       <Features />
       <CtaBanner />
       <Footer />
