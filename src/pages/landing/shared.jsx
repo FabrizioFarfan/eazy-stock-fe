@@ -190,7 +190,7 @@ export function LandingStyles() {
       .lp-in .lp-row { animation: lp-row .5s ease-out forwards; }
       .lp-pop { opacity: 0; }
       .lp-in .lp-pop { animation: lp-pop .6s cubic-bezier(.22,1,.36,1) forwards; }
-      .lp-marquee { animation: lp-marquee 48s linear infinite; }
+      .lp-marquee { animation: lp-marquee 105s linear infinite; }
       .lp-marquee:hover { animation-play-state: paused; }
       .lp-scanline { animation: lp-scan 2.6s ease-in-out infinite; }
       .lp-blink { animation: lp-blink 1.1s steps(1) infinite; }

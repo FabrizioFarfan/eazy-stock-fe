@@ -79,7 +79,8 @@ export function ForEveryBusiness() {
     const tick = (now) => {
       const dt = Math.min(64, now - last)
       last = now
-      if (!paused.current && !drag.current) x.current -= (SPEED * dt) / 1000
+      // Hacia la derecha: al revés que la cinta de características de arriba (Frank, 29-dic-2026)
+      if (!paused.current && !drag.current) x.current += (SPEED * dt) / 1000
       const w = copyRef.current ? copyRef.current.offsetWidth : 0
       if (w > 0) {
         if (x.current <= -w) x.current += w

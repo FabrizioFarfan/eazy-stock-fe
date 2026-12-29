@@ -336,11 +336,11 @@ export function Marquee() {
   const t = useT()
   const items = [...MARQUEE, ...MARQUEE]
   return (
-    <section className="overflow-hidden border-y border-gray-100 bg-white py-4">
-      <div className="lp-marquee flex w-max gap-3">
+    <section data-testid="lp-marquee" className="overflow-hidden border-y border-gray-100 bg-white py-5 sm:py-7">
+      <div className="lp-marquee flex w-max gap-3 sm:gap-4">
         {items.map(([Icon, label], i) => (
-          <span key={i} className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-gray-200 bg-gray-50 px-4 py-1.5 text-xs font-semibold text-gray-700">
-            <Icon size={13} className="text-blue-600" />
+          <span key={i} aria-hidden={i >= MARQUEE.length ? 'true' : undefined} className="inline-flex items-center gap-2.5 whitespace-nowrap rounded-full border border-gray-200 bg-gray-50 px-5 py-2.5 text-base font-semibold text-gray-800 sm:gap-3 sm:px-6 sm:py-3 sm:text-xl">
+            <Icon className="h-5 w-5 flex-shrink-0 text-blue-600 sm:h-6 sm:w-6" />
             {t(label)}
           </span>
         ))}

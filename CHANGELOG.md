@@ -3,6 +3,11 @@
 Versionado semántico desde el 3-oct-2026 (regla de Frank: cada tanda desplegada sube la versión y la app la muestra).
 
 
+## 1.71.2 — 2026-12-29 (cinta de características más grande y carrusel de negocios al revés)
+
+- Inicio: la cinta de características se lee mejor (letra de 20 px en PC y 16 px en el celular, antes 12 px; iconos y pastillas más grandes) y pasa algo más despacio.
+- Inicio: el carrusel de negocios de debajo se mueve hacia la derecha, en sentido contrario a la cinta.
+
 ## 1.71.1 — 2026-12-29 (Estoky también en «Para quién» y en las páginas por rubro)
 
 - /para-quien enseña la sección «Él es Estoky» y lo nombra en su descripción para buscadores (ES, EN e IT).
